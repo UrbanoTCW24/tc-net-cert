@@ -1742,6 +1742,7 @@ class CertificationSession:
                 "wifi_password_24": report.dut.wifi_password_24,
                 "wifi_password_50": report.dut.wifi_password_50,
             },
+            run_dir=self.run_dir,
         )
         if stored:
             self.notify(f"SUPABASE FAIL {stored}")
@@ -2047,9 +2048,14 @@ def _supabase_configured() -> bool:
     return path.is_file()
 
 
-def _store_run(report: CertificationReport, keys: dict[str, str]) -> str:
+def _store_run(report: CertificationReport, keys: dict[str, str], *, run_dir: Path | None = None) -> str:
     from tc_net_cert.storage.runs import validation_number as cloud_validation_number
-    from tc_net_cert.storage.supabase_runs import config_path as supabase_config_path, forget_listed_run_ids, save_run
+    from tc_net_cert.storage.supabase_runs import (
+        config_path as supabase_config_path,
+        forget_listed_run_ids,
+        merge_cloud_sync_into_report,
+        save_run,
+    )
 
     explicit = os.environ.get("TC_NET_CERT_SUPABASE", "").strip()
     path = Path(explicit) if explicit else supabase_config_path()
@@ -2070,11 +2076,11 @@ def _store_run(report: CertificationReport, keys: dict[str, str]) -> str:
     from tc_net_cert.config.remote_sync import resolve_country_code
 
     snapshot = report.model_dump(mode="json")
-    error = save_run(
+    validation_id = report.validation_number or cloud_validation_number(report.station, report.run_id)
+    outcome = save_run(
         path,
         {
-            "validation_number": report.validation_number
-            or cloud_validation_number(report.station, report.run_id),
+            "validation_number": validation_id,
             "run_id": report.run_id,
             "station": report.station,
             "operator": report.operator,
@@ -2109,9 +2115,15 @@ def _store_run(report: CertificationReport, keys: dict[str, str]) -> str:
             "report_json": snapshot,
         },
     )
-    if not error:
+    if outcome.ok:
         forget_listed_run_ids()
-    return error
+        if run_dir is not None:
+            merge_cloud_sync_into_report(
+                run_dir / "report.json",
+                outcome,
+                validation_number=validation_id,
+            )
+    return outcome.error
 
 
 def exit_code(report: CertificationReport) -> int:

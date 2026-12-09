@@ -11,6 +11,7 @@ from pathlib import Path
 from tc_net_cert.version import __version__
 
 OFFER_CACHE = Path("/var/lib/tc-net-cert/update_offer.json")
+_LAB_RELEASES_SCHEMA_CACHE = Path("/var/lib/tc-net-cert/lab_releases_schema.json")
 _DEFAULT_CHANNEL = "lab"
 # HQ edita release/fleet-manifest.json en GitHub; las estaciones leen esta URL (override en supabase.env).
 DEFAULT_FLEET_MANIFEST_URL = (
@@ -106,7 +107,47 @@ def _fetch_manifest_url(fields: dict[str, str]) -> dict:
     return {}
 
 
+_lab_releases_available: bool | None = None
+
+
+def _read_lab_releases_schema_disk() -> bool | None:
+    if not _LAB_RELEASES_SCHEMA_CACHE.is_file():
+        return None
+    try:
+        loaded = json.loads(_LAB_RELEASES_SCHEMA_CACHE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(loaded, dict):
+        return None
+    if loaded.get("lab_releases") is False:
+        return False
+    if loaded.get("lab_releases") is True:
+        return True
+    return None
+
+
+def _write_lab_releases_schema_disk(available: bool) -> None:
+    try:
+        _LAB_RELEASES_SCHEMA_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        _LAB_RELEASES_SCHEMA_CACHE.write_text(
+            json.dumps({"lab_releases": available}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+
+def _reset_release_schema_cache() -> None:
+    global _lab_releases_available
+    _lab_releases_available = None
+
+
 def _fetch_from_database(env_path: Path, channel: str) -> dict:
+    global _lab_releases_available
+    if _lab_releases_available is None:
+        _lab_releases_available = _read_lab_releases_schema_disk()
+    if _lab_releases_available is False:
+        return {}
     from tc_net_cert.storage.supabase_runs import _settings, _settings_error
 
     if _settings_error(env_path):
@@ -129,6 +170,15 @@ def _fetch_from_database(env_path: Path, channel: str) -> dict:
         try:
             with psycopg.connect(**target, connect_timeout=8) as connection:
                 with connection.cursor() as cursor:
+                    if _lab_releases_available is None:
+                        cursor.execute("select to_regclass('public.lab_releases')")
+                        row_reg = cursor.fetchone()
+                        if not row_reg or not row_reg[0]:
+                            _lab_releases_available = False
+                            _write_lab_releases_schema_disk(False)
+                            return {}
+                        _lab_releases_available = True
+                        _write_lab_releases_schema_disk(True)
                     cursor.execute(statement, {"channel": channel})
                     row = cursor.fetchone()
                     if not row:
@@ -159,12 +209,12 @@ def sync_release_offer(
     """Pull remoto y actualiza caché local si hay URL válida."""
     current = current_version or __version__
     fields = _parse_env(env_path)
-    offer = _fetch_from_database(env_path, channel)
+    offer = _fetch_manifest_url(fields)
+    if offer:
+        offer.setdefault("channel", channel)
+        offer["source"] = "manifest"
     if not offer:
-        offer = _fetch_manifest_url(fields)
-        if offer:
-            offer.setdefault("channel", channel)
-            offer["source"] = "manifest"
+        offer = _fetch_from_database(env_path, channel)
     prior = read_cached_offer()
     if not offer and prior:
         offer = dict(prior)

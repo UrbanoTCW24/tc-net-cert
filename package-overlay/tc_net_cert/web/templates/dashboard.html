@@ -741,8 +741,12 @@
             <td><span class="verdict verdict-{{ run.verdict|replace(' ', '-') }}">{{ run.verdict }}</span></td>
             <td>{{ run.started_at or "—" }}</td>
             <td>
-              {% if run.stored is defined and run.stored %}
-              <span class="stored-yes">Enviada</span>
+              {% if run.cloud_label is defined and run.cloud_label == "No enviada" %}
+              <span class="stored-no">No enviada</span>
+              {% elif run.cloud_label is defined and run.cloud_label not in ("—", "No enviada") %}
+              <span class="stored-yes">{{ run.cloud_label }}</span>
+              {% elif run.stored is defined and run.stored %}
+              <span class="stored-yes">ont_runs</span>
               {% elif run.stored is defined and run.stored == false %}
               <span class="stored-no">No enviada</span>
               {% else %}
@@ -1420,7 +1424,8 @@
 
     function cellValue(run, col) {
       if (col === "stored") {
-        if (run.stored === true) return "Enviada";
+        if (run.cloud_label && run.cloud_label !== "—") return run.cloud_label;
+        if (run.stored === true) return "ont_runs";
         if (run.stored === false) return "No enviada";
         return "—";
       }
@@ -1469,10 +1474,15 @@
 
     function storedCell(run) {
       const stored = document.createElement("td");
-      if (run.stored === true) {
+      if (run.cloud_label && run.cloud_label !== "—" && run.cloud_label !== "No enviada") {
         const mark = document.createElement("span");
         mark.className = "stored-yes";
-        mark.textContent = "Enviada";
+        mark.textContent = run.cloud_label;
+        stored.append(mark);
+      } else if (run.stored === true) {
+        const mark = document.createElement("span");
+        mark.className = "stored-yes";
+        mark.textContent = "ont_runs";
         stored.append(mark);
       } else if (run.stored === false) {
         const mark = document.createElement("span");

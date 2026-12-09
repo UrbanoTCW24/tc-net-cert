@@ -1,0 +1,9 @@
+{
+  "version": "1.3.2",
+  "url": "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.2/tc_net_cert-1.3.2-py3-none-any.whl",
+  "mandatory": false,
+  "channel": "lab-pilot",
+  "sha256": "d27a79979c4536dbe83ece47ec39d0364a25ebe50f0ae1b4a1ace25427976fc0",
+  "wheel": "tc_net_cert-1.3.2-py3-none-any.whl",
+  "note": "PILOTO LAB-002 únicamente. No promover a release/fleet-manifest.json en main hasta cierre."
+}

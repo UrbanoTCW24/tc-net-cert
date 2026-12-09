@@ -371,7 +371,17 @@ def _handler(
                     return
                 from tc_net_cert.storage.supabase_runs import config_path, listed_run_ids
 
-                self._json(200, {"ok": True, "runs": _catalog(root, listed_run_ids(config_path()))})
+                config, _ports = self._station_view()
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "runs": _catalog(
+                            root,
+                            listed_run_ids(config_path(), station=config.station),
+                        ),
+                    },
+                )
                 return
             if path.startswith("/cert/"):
                 run_id = path.removeprefix("/cert/").strip("/")
@@ -751,7 +761,8 @@ def _handler(
                         brand=str(found.get("brand") or ""),
                         model=str(found.get("model") or ""),
                     )
-                    found["store_error"] = save_run(config_path(), _reading_record(found, config))
+                    save_outcome = save_run(config_path(), _reading_record(found, config))
+                    found["store_error"] = save_outcome.error
                 self._json(200 if found.get("ok") else 409, found)
                 return
             if path == "/api/portal":
@@ -1005,7 +1016,7 @@ def _handler(
             from tc_net_cert.storage.supabase_runs import config_path, listed_run_ids
 
             config, ports = self._station_view()
-            runs = _catalog(root, listed_run_ids(config_path()))
+            runs = _catalog(root, listed_run_ids(config_path(), station=config.station))
             selected_id = run_id or _latest_finished(runs)
             report = _read_report(root, selected_id) if selected_id else None
             portals = ensure_portals()
@@ -1665,6 +1676,11 @@ def _catalog_row(
     bench_label = _bench_label(scope) or "—"
     dut_type = str(dut.get("type") or (report.get("dut") or {}).get("type") or "")
     label = verdict or str(report.get("global_verdict") or "EN CURSO")
+    ont_synced = None if stored is None else _run_stored_in_cloud(run_id, report, stored)
+    cloud_sync = report.get("cloud_sync") if isinstance(report.get("cloud_sync"), dict) else {}
+    from tc_net_cert.storage.supabase_runs import cloud_storage_label
+
+    cloud_label = cloud_storage_label(ont_synced=ont_synced, cloud_sync=cloud_sync)
     return {
         "run_id": run_id,
         "bench_scope": scope,
@@ -1679,11 +1695,10 @@ def _catalog_row(
         "job": report.get("job") or "",
         "started_at": human_clock(str(report.get("started_at_local") or "")),
         "has_report": True,
-        "stored": (
-            None
-            if stored is None
-            else _run_stored_in_cloud(run_id, report, stored)
-        ),
+        "stored": ont_synced,
+        "cloud_ont": ont_synced,
+        "cloud_erp": bool(cloud_sync.get("lab_certification_runs")) if ont_synced else False,
+        "cloud_label": cloud_label,
         "validation_number": str(report.get("validation_number") or ""),
         "archived": archived,
         "measurement": measurement if archived else "",

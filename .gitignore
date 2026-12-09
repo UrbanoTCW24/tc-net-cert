@@ -23,3 +23,4 @@ dut-packs/**/*.local.yaml
 .ruff_cache/
 *.log
 .DS_Store
+tc-net-cert/
