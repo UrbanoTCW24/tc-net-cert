@@ -40,6 +40,13 @@
     .update-pill.pending { border-color: #f59e0b; color: #b45309; background: #fffbeb; }
     .update-apply-btn { font-size: 0.72rem; padding: 0.25rem 0.55rem; border: 1px solid #f59e0b; border-radius: 8px; background: #fffbeb; color: #b45309; cursor: pointer; font-weight: 600; }
     .update-apply-btn:disabled { opacity: 0.55; cursor: wait; }
+    .ota-banner { margin: 0 0 0.75rem; padding: 0.65rem 1rem; border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; border-radius: 10px; font-size: 0.88rem; }
+    .ota-dialog { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.45); padding: 1rem; }
+    .ota-dialog[hidden] { display: none !important; }
+    .ota-card { max-width: 440px; width: 100%; background: #fff; border-radius: 12px; padding: 1.25rem 1.35rem; box-shadow: 0 12px 40px rgba(0,0,0,0.18); }
+    .ota-card h2 { margin: 0 0 0.75rem; font-size: 1rem; letter-spacing: 0.04em; color: #b45309; }
+    .ota-card .ota-line { margin: 0.35rem 0; font-size: 0.9rem; }
+    .ota-progress { margin-top: 0.75rem; font-size: 0.85rem; color: #334155; }
     .update-check-btn { font-size: 0.72rem; padding: 0.25rem 0.55rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; color: #334155; }
     .pw-field-row { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; }
     .pw-field-row input[type="text"], .pw-field-row input[type="password"] { flex: 1 1 12rem; min-width: 8rem; }
@@ -312,6 +319,20 @@
       </div>
     </header>
     <div id="banner" class="banner" {% if not job.running %}hidden{% endif %}>{{ job.message }}</div>
+    <div id="ota-banner" class="ota-banner" hidden></div>
+    <div id="ota-dialog" class="ota-dialog" hidden role="dialog" aria-labelledby="ota-dialog-title">
+      <div class="ota-card">
+        <h2 id="ota-dialog-title">NUEVA ACTUALIZACIÓN DISPONIBLE</h2>
+        <p class="ota-line" id="ota-dialog-installed"></p>
+        <p class="ota-line" id="ota-dialog-new"></p>
+        <p class="note" id="ota-dialog-notes"></p>
+        <div class="run-actions">
+          <button type="button" id="ota-apply-now">Actualizar ahora</button>
+          <button type="button" id="ota-remind-later" class="secondary">Recordar más tarde</button>
+        </div>
+        <p id="ota-progress" class="ota-progress" hidden></p>
+      </div>
+    </div>
     <main>
     <section class="module" id="module-live">
         <div class="panel live-title">
@@ -788,9 +809,51 @@
       pill.title = "Caché: " + (meta.cache_path || "") + " · " + when + " · " + (meta.source || "");
     }
 
+    const OTA_REMIND_KEY = "tc_ota_remind_until";
+    const OTA_POLL_MS = 5 * 60 * 1000;
+    let otaCheckInFlight = false;
+    let lastOtaOffer = null;
+
+    function otaRemindActive() {
+      const until = Number(sessionStorage.getItem(OTA_REMIND_KEY) || "0");
+      return until > Date.now();
+    }
+
+    function paintOtaBanner(payload) {
+      const banner = document.getElementById("ota-banner");
+      if (!banner) return;
+      if (payload && payload.update_pending) {
+        const ver = payload.update_version || "";
+        banner.textContent = "Actualización disponible" + (ver ? " (" + ver + ")" : "") + ". Use «Actualizar ahora» o finalice las pruebas activas antes de actualizar.";
+        banner.hidden = false;
+      } else {
+        banner.hidden = true;
+        banner.textContent = "";
+      }
+    }
+
+    function showOtaDialog(payload) {
+      const dialog = document.getElementById("ota-dialog");
+      if (!dialog || !payload || !payload.update_pending || otaRemindActive()) return;
+      document.getElementById("ota-dialog-installed").textContent =
+        "Versión instalada: " + (payload.app_version || "—");
+      document.getElementById("ota-dialog-new").textContent =
+        "Nueva versión: " + (payload.update_version || "—");
+      const notes = String(payload.update_notes || "").trim();
+      document.getElementById("ota-dialog-notes").textContent =
+        notes || "Mejoras de sincronización y estabilidad del laboratorio.";
+      dialog.hidden = false;
+    }
+
+    function hideOtaDialog() {
+      const dialog = document.getElementById("ota-dialog");
+      if (dialog) dialog.hidden = true;
+    }
+
     function paintUpdateOffer(payload) {
       const node = document.getElementById("update-pill");
       const applyBtn = document.getElementById("btn-apply-update");
+      lastOtaOffer = payload;
       if (!node || !payload) return;
       if (payload.update_pending) {
         const label = payload.update_version ? "Nueva " + payload.update_version : "Actualización pendiente";
@@ -801,24 +864,33 @@
           applyBtn.hidden = false;
           applyBtn.textContent = payload.update_mandatory ? "Actualizar (obligatorio)" : "Actualizar software";
         }
+        paintOtaBanner(payload);
+        showOtaDialog(payload);
       } else {
         node.hidden = true;
         node.classList.remove("pending");
         if (applyBtn) applyBtn.hidden = true;
+        paintOtaBanner(null);
+        hideOtaDialog();
       }
     }
 
-    async function fetchSoftwareUpdateOffer() {
-      const res = await fetch("/api/system/update/check", { method: "GET" });
+    async function fetchSoftwareUpdateOffer(force) {
+      const q = force ? "?force=1" : "";
+      const res = await fetch("/api/system/update/check" + q, { method: "GET" });
       return res.json();
     }
 
-    async function checkSoftwareUpdateOnLoad() {
+    async function checkSoftwareUpdateOnLoad(force) {
+      if (otaCheckInFlight) return;
+      otaCheckInFlight = true;
       try {
-        const data = await fetchSoftwareUpdateOffer();
+        const data = await fetchSoftwareUpdateOffer(Boolean(force));
         if (data && data.ok) paintUpdateOffer(data);
       } catch (_err) {
-        /* offline */
+        /* sin Internet: operación local continúa */
+      } finally {
+        otaCheckInFlight = false;
       }
     }
 
@@ -826,12 +898,14 @@
       const btn = document.getElementById("btn-check-update");
       if (btn) btn.disabled = true;
       try {
-        const data = await fetchSoftwareUpdateOffer();
+        const data = await fetchSoftwareUpdateOffer(true);
         if (data && data.ok) {
           paintUpdateOffer(data);
           const src = data.source ? " (" + data.source + ")" : "";
           if (!data.update_pending) {
             window.alert("Versión actual (" + (data.app_version || "") + "). No hay release más nuevo" + src + ".");
+          } else {
+            showOtaDialog(data);
           }
         } else {
           window.alert((data && data.error) || "No se pudo consultar releases.");
@@ -844,21 +918,56 @@
 
     async function applySoftwareUpdate() {
       const applyBtn = document.getElementById("btn-apply-update");
+      const progress = document.getElementById("ota-progress");
+      try {
+        const statusRes = await fetch("/api/status");
+        const status = await statusRes.json();
+        if (status && status.running) {
+          window.alert("Actualización disponible. Finalice las pruebas activas antes de actualizar.");
+          return;
+        }
+        if (status && status.update_in_progress) {
+          window.alert("Ya hay una actualización en curso.");
+          return;
+        }
+      } catch (_err) {
+        /* continuar si no hay status */
+      }
       if (!window.confirm("Se descargará e instalará el paquete publicado. El panel se reiniciará. ¿Continuar?")) return;
       if (applyBtn) applyBtn.disabled = true;
+      if (progress) {
+        progress.hidden = false;
+        progress.textContent = "Descargando e instalando… No inicie nuevas pruebas.";
+      }
+      const body = { token };
+      if (lastOtaOffer) {
+        if (lastOtaOffer.update_url) body.url = lastOtaOffer.update_url;
+        if (lastOtaOffer.update_sha256) body.sha256 = lastOtaOffer.update_sha256;
+      }
       try {
         const res = await fetch("/api/system/update", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({token}),
+          body: JSON.stringify(body),
         });
         const data = await res.json();
         if (data && data.ok) {
-          window.alert(data.message || "Actualización iniciada. Espere unos segundos y recargue la página.");
-          setTimeout(() => location.reload(), 8000);
+          if (progress) progress.textContent = data.message || "Actualización en curso…";
+          setTimeout(() => location.reload(), 12000);
         } else {
-          window.alert((data && data.error) || "No se pudo aplicar la actualización.");
+          const msg = (data && data.error) || "No se pudo aplicar la actualización.";
+          if (progress) {
+            progress.hidden = true;
+            progress.textContent = "";
+          }
+          window.alert(msg);
         }
+      } catch (err) {
+        if (progress) {
+          progress.hidden = true;
+          progress.textContent = "";
+        }
+        window.alert("Error de red al aplicar la actualización. Puede reintentar cuando haya conexión.");
       } finally {
         if (applyBtn) applyBtn.disabled = false;
       }
@@ -900,9 +1009,18 @@
     document.getElementById("btn-sync-profiles")?.addEventListener("click", () => syncRemoteProfiles());
     document.getElementById("btn-check-update")?.addEventListener("click", () => checkSoftwareUpdate());
     document.getElementById("btn-apply-update")?.addEventListener("click", () => applySoftwareUpdate());
-    checkSoftwareUpdateOnLoad();
+    document.getElementById("ota-apply-now")?.addEventListener("click", () => {
+      hideOtaDialog();
+      applySoftwareUpdate();
+    });
+    document.getElementById("ota-remind-later")?.addEventListener("click", () => {
+      sessionStorage.setItem(OTA_REMIND_KEY, String(Date.now() + 4 * 60 * 60 * 1000));
+      hideOtaDialog();
+    });
+    checkSoftwareUpdateOnLoad(false);
+    setInterval(() => checkSoftwareUpdateOnLoad(false), OTA_POLL_MS);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") checkSoftwareUpdateOnLoad();
+      if (document.visibilityState === "visible") checkSoftwareUpdateOnLoad(false);
     });
     refreshSystemStatus();
     const stationPortCount = {{ port_count | tojson }};

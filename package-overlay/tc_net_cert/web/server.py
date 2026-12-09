@@ -128,6 +128,9 @@ def serve(
 
         cfg_path = config_path or Path("/etc/tc-net-cert/config.yaml")
         cloud_bootstrap_background(cfg_path, supabase_env_path())
+        from tc_net_cert.config.release_sync import check_release_background
+
+        check_release_background(supabase_env_path())
     except Exception:
         pass
     handler = _handler(root, console, token, monitor)
@@ -303,7 +306,10 @@ def _handler(
                 parsed = urlparse(self.path)
                 qs = parse_qs(parsed.query)
                 channel = (qs.get("channel") or ["lab"])[0]
-                result = sync_release_offer(env_path=supabase_env_path(), channel=str(channel))
+                force = (qs.get("force") or ["0"])[0].lower() in {"1", "true", "yes"}
+                result = sync_release_offer(
+                    env_path=supabase_env_path(), channel=str(channel), force=force
+                )
                 self._json(200 if result.get("ok") else 409, result)
                 return
             if path == "/api/profiles/status":
@@ -901,18 +907,33 @@ def _handler(
                 from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
 
                 channel = str(body.get("channel") or "lab").strip() or "lab"
-                result = sync_release_offer(env_path=supabase_env_path(), channel=channel)
+                force = bool(body.get("force"))
+                result = sync_release_offer(env_path=supabase_env_path(), channel=channel, force=force)
                 self._json(200 if result.get("ok") else 409, result)
                 return
             if path == "/api/system/update":
-                if console.status().get("running"):
-                    self._json(409, {"ok": False, "error": "Hay una certificación en curso. Aplique la actualización cuando el panel esté libre."})
+                if _certification_active(console):
+                    self._json(
+                        409,
+                        {
+                            "ok": False,
+                            "error": (
+                                "Actualización disponible. Finalice las pruebas activas "
+                                "antes de actualizar."
+                            ),
+                        },
+                    )
                     return
+                if _update_in_progress():
+                    self._json(409, {"ok": False, "error": "Ya hay una actualización en curso."})
+                    return
+                offer = _update_offer()
                 url = str(body.get("url") or "").strip()
                 if not url:
                     from tc_net_cert.config.release_sync import resolve_update_url
 
-                    url = resolve_update_url() or str(_update_offer().get("url") or "").strip()
+                    url = resolve_update_url() or str(offer.get("url") or "").strip()
+                sha256 = str(body.get("sha256") or offer.get("sha256") or "").strip()
                 if not url:
                     self._json(400, {"ok": False, "error": "No hay paquete de actualización configurado."})
                     return
@@ -920,9 +941,12 @@ def _handler(
                 if not script.is_file():
                     self._json(500, {"ok": False, "error": "Falta /opt/tc-net-cert/scripts/apply-update.sh en esta estación."})
                     return
+                cmd = [str(script), url]
+                if sha256:
+                    cmd.append(sha256)
                 try:
                     proc = subprocess.Popen(
-                        [str(script), url],
+                        cmd,
                         stdout=subprocess.PIPE,
                         stderr=subprocess.STDOUT,
                         text=True,
@@ -936,7 +960,8 @@ def _handler(
                         "ok": True,
                         "message": "Actualización en curso. El panel se reiniciará al terminar.",
                         "pid": proc.pid,
-                        **_status_payload(root, console, monitor, ports),
+                        "update_version": str(offer.get("version") or ""),
+                        **_status_payload(root, console, monitor, ports, config=config),
                     },
                 )
                 return
@@ -976,6 +1001,16 @@ def _handler(
             bench_credentials = body.get("bench_credentials")
             if not isinstance(bench_credentials, dict):
                 bench_credentials = None
+            if _update_in_progress():
+                self._json(
+                    409,
+                    {
+                        "ok": False,
+                        "error": "Actualización en curso. Espere a que termine la instalación.",
+                        **_status_payload(root, console, monitor, ports, config=config),
+                    },
+                )
+                return
             if console.status().get("running"):
                 self._json(409, {"ok": False, "error": "Hay una prueba en curso.", **_status_payload(root, console, monitor, ports)})
                 return
@@ -1332,6 +1367,19 @@ def _active_reference(config: AppConfig) -> dict:
     if model in {"Kaon", "KAON"}:
         model = "CG-2200"
     return load_reference(model=model, kind=config.dut.type, station=config.station)
+
+
+def _update_lock_paths() -> tuple[Path, Path]:
+    return Path("/run/tc-net-cert/updating"), Path("/var/lib/tc-net-cert/updating")
+
+
+def _update_in_progress() -> bool:
+    run_lock, lib_lock = _update_lock_paths()
+    return run_lock.is_file() or lib_lock.is_file()
+
+
+def _certification_active(console: Console) -> bool:
+    return bool(console.status().get("running"))
 
 
 def _update_offer() -> dict:
@@ -1791,6 +1839,8 @@ def _status_payload(
     config=None,
 ) -> dict:
     payload = console.status()
+    if _update_in_progress():
+        payload = {**payload, "can_launch": False, "update_in_progress": True}
     finished = [run["run_id"] for run in _catalog_cached(root) if run["has_report"]]
     payload["latest_run_id"] = finished[0] if finished else ""
     if config is None:

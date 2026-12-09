@@ -72,13 +72,17 @@ def _manifest_to_offer(loaded: dict) -> dict:
     url = str(loaded.get("url") or loaded.get("whl_url") or "").strip()
     if not remote_ver or not url:
         return {}
-    return {
+    note = str(loaded.get("note") or "").strip()
+    payload = {
         "version": remote_ver,
         "url": url,
         "sha256": str(loaded.get("sha256") or "").strip(),
         "mandatory": bool(loaded.get("mandatory")),
         "channel": str(loaded.get("channel") or _DEFAULT_CHANNEL),
     }
+    if note:
+        payload["note"] = note
+    return payload
 
 
 def _fetch_manifest_url(fields: dict[str, str]) -> dict:
@@ -200,13 +204,24 @@ def _fetch_from_database(env_path: Path, channel: str) -> dict:
     return {}
 
 
+_OFFER_SYNC_CACHE: tuple[float, dict] | None = None
+_OFFER_SYNC_MIN_INTERVAL_S = 45.0
+
+
 def sync_release_offer(
     *,
     env_path: Path,
     channel: str = _DEFAULT_CHANNEL,
     current_version: str = "",
+    force: bool = False,
 ) -> dict:
     """Pull remoto y actualiza caché local si hay URL válida."""
+    global _OFFER_SYNC_CACHE
+    now = time.monotonic()
+    if not force and _OFFER_SYNC_CACHE is not None:
+        cached_at, cached = _OFFER_SYNC_CACHE
+        if now - cached_at < _OFFER_SYNC_MIN_INTERVAL_S:
+            return dict(cached)
     current = current_version or __version__
     fields = _parse_env(env_path)
     offer = _fetch_manifest_url(fields)
@@ -220,28 +235,34 @@ def sync_release_offer(
         offer = dict(prior)
         offer["source"] = "cache"
     elif not offer:
-        return {
+        result = {
             "ok": False,
             "error": "No hay release publicado (tabla lab_releases o release_manifest_url).",
             "app_version": current,
             "update_pending": False,
         }
+        _OFFER_SYNC_CACHE = (now, result)
+        return result
     url = str(offer.get("url") or "").strip()
     remote_ver = str(offer.get("version") or "").strip()
     pending = bool(url and remote_ver and version_newer(remote_ver, current))
     if url:
         write_cached_offer(offer)
-    return {
+    result = {
         "ok": True,
         "app_version": current,
         "update_pending": pending,
         "update_version": remote_ver if pending else "",
         "update_url": url if pending else "",
+        "update_sha256": str(offer.get("sha256") or "") if pending else "",
+        "update_notes": str(offer.get("note") or "") if pending else "",
         "update_mandatory": bool(offer.get("mandatory")) if pending else False,
         "update_channel": str(offer.get("channel") or channel),
         "source": offer.get("source") or "unknown",
         "error": "",
     }
+    _OFFER_SYNC_CACHE = (now, result)
+    return result
 
 
 def effective_update_status(*, current_version: str = "") -> dict:
@@ -253,6 +274,9 @@ def effective_update_status(*, current_version: str = "") -> dict:
     return {
         "update_pending": pending,
         "update_version": remote_ver if pending else "",
+        "update_url": url if pending else "",
+        "update_sha256": str(offer.get("sha256") or "") if pending else "",
+        "update_notes": str(offer.get("note") or "") if pending else "",
         "update_mandatory": bool(offer.get("mandatory")) if pending else False,
         "update_channel": str(offer.get("channel") or _DEFAULT_CHANNEL),
         "offer_source": offer.get("source") or ("cache" if offer else "none"),
