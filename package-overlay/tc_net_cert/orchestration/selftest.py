@@ -97,7 +97,14 @@ def logical_checks() -> list[tuple[str, bool, str]]:
         html = (folder / "report.html").read_text(encoding="utf-8")
         checks.append(("report-files", (folder / "report.json").exists() and (folder / "summary.csv").exists(), "written"))
         checks.append(("report-hashes", not problems, "; ".join(problems) or "sha256 ok"))
-        checks.append(("report-verdict-text", "FINAL RESULT" in html and "PASS" in html, "html"))
+        checks.append(
+            (
+                "report-verdict-text",
+                "RESULTADO DE CERTIFICACIÓN" in html
+                and ('class="state pass"' in html or ">PASS<" in html or ">CUMPLE<" in html),
+                "html",
+            )
+        )
         checks.append(("emta-scope", all(item in EMTA_SCOPE_EXCLUSIONS for item in ("DOCSIS provisioning", "CMTS registration")), "excluded"))
     return checks
 

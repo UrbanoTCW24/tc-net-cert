@@ -3,14 +3,20 @@
 set -euo pipefail
 
 WHL_SOURCE="${1:-}"
+EXPECTED_SHA="${2:-}"
 VENV="${TC_NET_CERT_VENV:-/opt/tc-net-cert/venv}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 INSTALL_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TEMPLATE_DEST="${INSTALL_ROOT}/web/templates"
 TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "${TMP_DIR}"' EXIT
+LOG_FILE="${TC_NET_CERT_UPDATE_LOG:-/var/lib/tc-net-cert/last-update.log}"
+BACKUP_DIR="/var/lib/tc-net-cert/backup"
+GITHUB_REPO="${GITHUB_REPO:-UrbanoTCW24/tc-net-cert}"
+LOCK_RUN="/run/tc-net-cert/updating"
+LOCK_LIB="/var/lib/tc-net-cert/updating"
+trap 'rm -rf "${TMP_DIR}"; rm -f "${LOCK_RUN}" "${LOCK_LIB}"' EXIT
 
-log() { printf '[apply-update] %s\n' "$*"; }
+log() { printf '[apply-update] %s\n' "$*" | tee -a "${LOG_FILE}"; }
 
 die() { log "ERROR: $*"; exit 1; }
 
@@ -18,11 +24,45 @@ if [[ "${EUID}" -ne 0 ]] && [[ "${TC_NET_CERT_VENV:-/opt/tc-net-cert/venv}" == /
     exec sudo -E bash "$0" "$@"
 fi
 
-[[ -n "${WHL_SOURCE}" ]] || die "Uso: apply-update.sh <ruta-local.whl|https-url>"
+mkdir -p "${BACKUP_DIR}" "$(dirname "${LOG_FILE}")"
+mkdir -p "$(dirname "${LOCK_RUN}")" "$(dirname "${LOCK_LIB}")"
+touch "${LOCK_RUN}" "${LOCK_LIB}"
+
+[[ -n "${WHL_SOURCE}" ]] || die "Uso: apply-update.sh <ruta-local.whl|https-url> [sha256]"
 
 PYTHON="${VENV}/bin/python3"
 PIP="${VENV}/bin/pip"
 [[ -x "${PIP}" ]] || die "No existe pip en ${VENV}"
+
+PREV_VER="$("${PIP}" show tc-net-cert 2>/dev/null | awk '/^Version:/{print $2}')"
+PREV_VER="${PREV_VER:-unknown}"
+echo "${PREV_VER}" > "${BACKUP_DIR}/last-good-version.txt"
+
+rollback() {
+    local prev="$1"
+    if [[ -z "${prev}" || "${prev}" == "unknown" ]]; then
+        log "No hay versión anterior registrada para rollback automático."
+        return 1
+    fi
+  local url="https://github.com/${GITHUB_REPO}/releases/download/v${prev}/tc_net_cert-${prev}-py3-none-any.whl"
+  log "Intentando rollback a ${prev}…"
+  if "${PIP}" install --no-deps --upgrade "${url}"; then
+    if systemctl is-active --quiet tc-net-cert-web.service 2>/dev/null; then
+      systemctl restart tc-net-cert-web.service
+    fi
+    log "Rollback a ${prev} completado."
+    return 0
+  fi
+  log "Rollback automático falló."
+  return 1
+}
+
+on_fail() {
+    log "La actualización falló; restaurando versión ${PREV_VER} si es posible…"
+    rollback "${PREV_VER}" || true
+}
+trap on_fail ERR
+trap 'rm -rf "${TMP_DIR}"; rm -f "${LOCK_RUN}" "${LOCK_LIB}"' EXIT
 
 WHL_FILE="${TMP_DIR}/update.whl"
 if [[ -f "${WHL_SOURCE}" ]]; then
@@ -43,6 +83,16 @@ else
     fi
 fi
 
+if [[ -n "${EXPECTED_SHA}" ]]; then
+    if command -v sha256sum >/dev/null 2>&1; then
+        ACTUAL="$(sha256sum "${WHL_FILE}" | awk '{print $1}')"
+    else
+        ACTUAL="$("${PYTHON}" -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "${WHL_FILE}")"
+    fi
+    [[ "${ACTUAL}" == "${EXPECTED_SHA}" ]] || die "SHA256 no coincide (esperado ${EXPECTED_SHA}, obtuvo ${ACTUAL})"
+    log "SHA256 verificado."
+fi
+
 if [[ -f "${WHL_SOURCE}" ]]; then
     log "Instalando wheel local (con dependencias nuevas si las hay)…"
     "${PIP}" install --upgrade "${WHL_FILE}"
@@ -59,10 +109,9 @@ if [[ -d "${PKG_TEMPLATES}" ]]; then
   rsync -a --delete "${PKG_TEMPLATES}/" "${TEMPLATE_DEST}/"
 fi
 
-# Nunca modificar:
-#   /etc/tc-net-cert/config.yaml
-#   /root/.config/tc-net-cert/supabase.env
-#   portals locales en ~/.config o /root/.config
+trap - ERR
+NEW_VER="$("${PIP}" show tc-net-cert 2>/dev/null | awk '/^Version:/{print $2}')"
+log "Versión instalada: ${NEW_VER:-desconocida}"
 
 if systemctl is-active --quiet tc-net-cert-web.service 2>/dev/null; then
   log "Reiniciando tc-net-cert-web.service"

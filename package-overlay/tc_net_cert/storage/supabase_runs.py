@@ -11,9 +11,28 @@ from __future__ import annotations
 import json
 import os
 import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 SUPABASE_ENV = "TC_NET_CERT_SUPABASE"
+
+# Partial unique index ont_runs_run_id_lab_validation_uidx must match this predicate.
+ONT_UPSERT_RUN_ID_PATTERN = r"^LAB-[0-9]{3}-[0-9]{4}$"
+
+
+@dataclass(frozen=True)
+class SaveRunResult:
+    """Cloud persistence outcome. ONT success does not imply ERP unified-table sync."""
+
+    error: str = ""
+    ont_synced: bool = False
+    lab_cert_synced: bool = False
+    lab_cert_skipped: bool = False
+
+    @property
+    def ok(self) -> bool:
+        return not self.error and self.ont_synced
 
 
 def config_path() -> Path:
@@ -23,31 +42,32 @@ def config_path() -> Path:
     return Path.home() / ".config" / "tc-net-cert" / "supabase.env"
 
 
-def save_run(config_path: Path, record: dict) -> str:
-    """Insert or update the run. Returns an empty string, or a short error without secrets."""
+def save_run(config_path: Path, record: dict) -> SaveRunResult:
+    """Insert or update the run in ont_runs; lab_certification_runs only when tc-net-cert contract exists."""
     from tc_net_cert.config.tool_registry import tool_fields_for_run
 
     record = {**record, **tool_fields_for_run()}
     try:
         settings = _settings(config_path)
     except OSError:
-        return "No se guardó en la base de datos: falta la conexión de esta PC."
+        return SaveRunResult(error="No se guardó en la base de datos: falta la conexión de esta PC.")
     if not settings:
-        return "No se guardó en la base de datos: falta la conexión de esta PC."
+        return SaveRunResult(error="No se guardó en la base de datos: falta la conexión de esta PC.")
     try:
         import psycopg
     except ImportError:
-        return "No se guardó en la base de datos: falta el cliente de base de datos."
+        return SaveRunResult(error="No se guardó en la base de datos: falta el cliente de base de datos.")
     run_id = str(record.get("run_id") or "").strip()
     if not run_id:
-        return "No se guardó en la base de datos: falta el número de validación (run_id)."
+        return SaveRunResult(error="No se guardó en la base de datos: falta el número de validación (run_id).")
     from tc_net_cert.storage.runs import validation_number as build_validation_number
 
     validation_number = str(record.get("validation_number") or "").strip()
     if not validation_number:
         validation_number = build_validation_number(str(record.get("station") or ""), run_id)
     verdict = str(record.get("verdict") or record.get("global_verdict") or "")
-    ont_statement = """
+    ont_conflict_where = f"(run_id ~ '{ONT_UPSERT_RUN_ID_PATTERN}')"
+    ont_statement = f"""
         insert into public.ont_runs (
             run_id, station, operator, verdict, model, device_type, serial, mac,
             software_version, hardware_version, tx_optical_power, rx_optical_power,
@@ -62,7 +82,7 @@ def save_run(config_path: Path, record: dict) -> str:
             %(wifi_password_24)s, %(wifi_password_50)s, %(throughput)s::jsonb,
             %(tool_number)s, %(tool_version)s
         )
-        on conflict (run_id) where (run_id ~ '^LAB-[0-9]{3}-[0-9]{4}$') do update set
+        on conflict (run_id) where {ont_conflict_where} do update set
             station = excluded.station,
             operator = excluded.operator,
             verdict = excluded.verdict,
@@ -185,49 +205,164 @@ def save_run(config_path: Path, record: dict) -> str:
             time.sleep(2.0)
         for target in settings:
             try:
+                lab_synced = False
+                lab_skipped = False
                 with psycopg.connect(**target, connect_timeout=8) as connection:
                     with connection.cursor() as cursor:
                         cursor.execute(ont_statement, ont_payload)
                     connection.commit()
-                    try:
-                        with connection.cursor() as cursor:
-                            cursor.execute(lab_statement, lab_payload)
-                        connection.commit()
-                    except Exception as exc:
-                        if not _missing_relation(exc):
+                    if _lab_cert_runs_has_validation_number(connection):
+                        try:
+                            with connection.cursor() as cursor:
+                                cursor.execute(lab_statement, lab_payload)
+                            connection.commit()
+                            lab_synced = True
+                        except Exception as exc:
+                            if _missing_relation(exc):
+                                global _lab_cert_runs_supported
+                                _lab_cert_runs_supported = False
+                                lab_skipped = True
                             try:
                                 connection.rollback()
                             except Exception:
                                 pass
-                return ""
+                    else:
+                        lab_skipped = True
+                return SaveRunResult(
+                    ont_synced=True,
+                    lab_cert_synced=lab_synced,
+                    lab_cert_skipped=lab_skipped and not lab_synced,
+                )
             except Exception as exc:
                 last_error = _db_hint(exc)
-    return (
-        last_error
-        + " Comprueba Wi‑Fi e Internet; si la prueba ya terminó, usa «Enviar no enviadas» en el historial."
+    return SaveRunResult(
+        error=(
+            last_error
+            + " Comprueba Wi‑Fi e Internet; si la prueba ya terminó, usa «Enviar no enviadas» en el historial."
+        )
     )
 
 
-_stored_cache: tuple[float, set[str] | None] | None = None
+_stored_cache: dict[str, tuple[float, set[str] | None]] = {}
+_lab_cert_runs_supported: bool | None = None
+
+
+def _reset_schema_cache() -> None:
+    global _lab_cert_runs_supported
+    _lab_cert_runs_supported = None
+
+
+def _lab_cert_runs_has_validation_number(connection: object) -> bool:
+    """Return True only if public.lab_certification_runs has tc-net-cert's validation_number column."""
+    global _lab_cert_runs_supported
+    if _lab_cert_runs_supported is not None:
+        return _lab_cert_runs_supported
+    try:
+        with connection.cursor() as cursor:  # type: ignore[attr-defined]
+            cursor.execute(
+                """
+                select 1
+                from information_schema.columns
+                where table_schema = 'public'
+                  and table_name = 'lab_certification_runs'
+                  and column_name = 'validation_number'
+                limit 1
+                """
+            )
+            _lab_cert_runs_supported = cursor.fetchone() is not None
+    except Exception:
+        try:
+            connection.rollback()  # type: ignore[attr-defined]
+        except Exception:
+            pass
+        _lab_cert_runs_supported = False
+    return _lab_cert_runs_supported
+
+
+def cloud_storage_label(*, ont_synced: bool | None, cloud_sync: dict | None) -> str:
+    """Human label for historial: local / ont_runs / ERP — never claim ERP when insert was skipped."""
+    if ont_synced is None:
+        return "—"
+    if not ont_synced:
+        return "No enviada"
+    meta = cloud_sync if isinstance(cloud_sync, dict) else {}
+    if meta.get("lab_certification_runs"):
+        return "ONT+ERP"
+    if meta.get("lab_cert_skipped") or meta.get("ont_runs"):
+        return "ont_runs"
+    return "ont_runs"
+
+
+def merge_cloud_sync_into_report(report_path: Path, result: SaveRunResult, *, validation_number: str) -> None:
+    if not result.ok or not report_path.is_file():
+        return
+    try:
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    if not isinstance(payload, dict):
+        return
+    payload["cloud_sync"] = {
+        "ont_runs": result.ont_synced,
+        "lab_certification_runs": result.lab_cert_synced,
+        "lab_cert_skipped": result.lab_cert_skipped,
+        "validation_number": validation_number,
+        "synced_at_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+    }
+    try:
+        report_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        pass
 
 
 def forget_listed_run_ids() -> None:
     global _stored_cache
-    _stored_cache = None
+    _stored_cache.clear()
 
 
-def listed_run_ids(config_path: Path) -> set[str] | None:
+def listed_run_ids(config_path: Path, *, station: str = "") -> set[str] | None:
     """Run ids already stored in Supabase. None means this PC could not ask."""
-    global _stored_cache
+    from tc_net_cert.storage.runs import normalize_station_code
+
+    site = normalize_station_code(station)
+    cache_key = f"{config_path.resolve()}|{site}"
     now = time.monotonic()
-    if _stored_cache is not None and now - _stored_cache[0] < (30 if _stored_cache[1] is not None else 8):
-        return _stored_cache[1]
-    found = _query_run_ids(config_path)
-    _stored_cache = (now, found)
+    cached = _stored_cache.get(cache_key)
+    if cached is not None and now - cached[0] < (30 if cached[1] is not None else 8):
+        return cached[1]
+    found = _query_run_ids(config_path, station=site)
+    _stored_cache[cache_key] = (now, found)
     return found
 
 
-def _query_run_ids(config_path: Path) -> set[str] | None:
+def _ont_run_ids_query(station: str) -> tuple[str, dict[str, str]]:
+    """Bounded read for sync/historial — avoids full-table scans (statement_timeout)."""
+    if station and station not in {"", "LAB-UNKNOWN"}:
+        return (
+            """
+            select run_id from public.ont_runs
+            where run_id is not null and run_id <> ''
+              and (
+                run_id ~ %(lab_pattern)s
+                or (station = %(station)s and run_id ~ '^TC-[0-9]{4,}$')
+              )
+            """,
+            {"lab_pattern": f"^{station}-[0-9]{{4}}$", "station": station},
+        )
+    return (
+        """
+        select run_id from public.ont_runs
+        where run_id is not null and run_id <> ''
+          and (
+            run_id ~ '^LAB-[0-9]{3}-[0-9]{4}$'
+            or run_id ~ '^TC-[0-9]{4,}$'
+          )
+        """,
+        {},
+    )
+
+
+def _query_run_ids(config_path: Path, *, station: str = "") -> set[str] | None:
     try:
         settings = _settings(config_path)
     except OSError:
@@ -243,23 +378,26 @@ def _query_run_ids(config_path: Path) -> set[str] | None:
             found: set[str] = set()
             with psycopg.connect(**target, connect_timeout=4) as connection:
                 with connection.cursor() as cursor:
-                    try:
-                        cursor.execute(
-                            """
-                            select validation_number from public.lab_certification_runs
-                            where validation_number is not null and validation_number <> ''
-                            """
-                        )
-                        found.update(str(row[0]) for row in cursor.fetchall() if row and row[0])
-                    except Exception:
-                        # Postgres aborts the transaction on error; rollback so ont_runs can run.
+                    if _lab_cert_runs_has_validation_number(connection):
                         try:
-                            connection.rollback()
-                        except Exception:
-                            pass
-                    cursor.execute(
-                        "select run_id from public.ont_runs where run_id is not null and run_id <> ''"
-                    )
+                            cursor.execute(
+                                """
+                                select validation_number from public.lab_certification_runs
+                                where validation_number is not null and validation_number <> ''
+                                """
+                            )
+                            found.update(str(row[0]) for row in cursor.fetchall() if row and row[0])
+                        except Exception as exc:
+                            if _missing_relation(exc):
+                                global _lab_cert_runs_supported
+                                _lab_cert_runs_supported = False
+                            # Postgres aborts the transaction on error; rollback so ont_runs can run.
+                            try:
+                                connection.rollback()
+                            except Exception:
+                                pass
+                    ont_sql, ont_params = _ont_run_ids_query(station)
+                    cursor.execute(ont_sql, ont_params)
                     found.update(str(row[0]) for row in cursor.fetchall() if row and row[0])
             return found
         except Exception:
@@ -342,7 +480,7 @@ def sync_unsent_runs(
     settings_err = _settings_error(path)
     if settings_err:
         return {"ok": False, "sent": [], "failed": 0, "error": settings_err}
-    stored = listed_run_ids(path)
+    stored = listed_run_ids(path, station=station)
     if stored is None:
         return {
             "ok": False,
@@ -365,12 +503,20 @@ def sync_unsent_runs(
             continue
         if run_synced_in_cloud(folder.name, report, stored, station=station):
             continue
-        error = save_run(path, record_from_report(report, station=station, operator=operator))
-        if error:
+        record = record_from_report(report, station=station, operator=operator)
+        outcome = save_run(path, record)
+        if outcome.error:
             failed += 1
-            message = error
+            message = outcome.error
             continue
+        merge_cloud_sync_into_report(
+            report_path,
+            outcome,
+            validation_number=str(record.get("validation_number") or ""),
+        )
         sent.append(folder.name)
+        validation = str(record.get("validation_number") or folder.name)
+        stored.add(validation)
         stored.add(folder.name)
     forget_listed_run_ids()
     return {"ok": failed == 0, "sent": sent, "failed": failed, "error": message}
@@ -403,8 +549,10 @@ def _missing_relation(exc: BaseException) -> bool:
     message = str(exc).lower()
     if "lab_certification_runs" in message and ("does not exist" in message or "no existe" in message):
         return True
+    if "validation_number" in message and ("does not exist" in message or "no existe" in message):
+        return True
     code = getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)
-    return code in ("42P01", "3F000")
+    return code in ("42P01", "42703", "3F000")
 
 
 def _settings(path: Path) -> list[dict[str, object]]:
