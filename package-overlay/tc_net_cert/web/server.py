@@ -944,12 +944,17 @@ def _handler(
                 cmd = [str(script), url]
                 if sha256:
                     cmd.append(sha256)
+                log_path = Path("/var/lib/tc-net-cert/last-update.log")
                 try:
+                    log_path.parent.mkdir(parents=True, exist_ok=True)
+                    logf = log_path.open("a", encoding="utf-8")
+                    logf.write(f"\n--- panel OTA {time.strftime('%Y-%m-%dT%H:%M:%S')} pid pending ---\n")
+                    logf.flush()
                     proc = subprocess.Popen(
                         cmd,
-                        stdout=subprocess.PIPE,
+                        stdout=logf,
                         stderr=subprocess.STDOUT,
-                        text=True,
+                        close_fds=True,
                     )
                 except OSError as exc:
                     self._json(500, {"ok": False, "error": f"No se pudo lanzar la actualización: {exc}"})
