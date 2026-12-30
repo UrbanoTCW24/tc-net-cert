@@ -3,7 +3,7 @@
   "url": "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.3/tc_net_cert-1.3.3-py3-none-any.whl",
   "mandatory": false,
   "channel": "lab",
-  "sha256": "607a777f8dd817774e149dd02f6a568af855c6766e68ecf743a53984513bf287",
+  "sha256": "343e546078787025a5a6c8bedba9d64521c5d767eaebd8930b41de1001767838",
   "wheel": "tc_net_cert-1.3.3-py3-none-any.whl",
   "note": "Piloto 1.3.3 ERP report_json + station governance. No sustituye release/fleet-manifest.json en main hasta TC_NET_CERT_RELEASE_1_3_3_READY."
 }

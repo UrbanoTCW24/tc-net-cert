@@ -9,7 +9,9 @@
 ## Artefacto
 
 - Wheel: `tc_net_cert-1.3.3-py3-none-any.whl`
-- SHA-256: ver GitHub Release (generado desde tag/commit de `release/1.3.3`)
+- URL: https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.3/tc_net_cert-1.3.3-py3-none-any.whl
+- SHA-256: `343e546078787025a5a6c8bedba9d64521c5d767eaebd8930b41de1001767838`
+- Prerelease: https://github.com/UrbanoTCW24/tc-net-cert/releases/tag/v1.3.3
 
 ## Piloto
 
