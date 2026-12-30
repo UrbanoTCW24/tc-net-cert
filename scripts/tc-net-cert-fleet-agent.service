@@ -6,8 +6,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 Environment=TC_NET_CERT_SUPABASE=/root/.config/tc-net-cert/supabase.env
-ExecStart=/usr/local/sbin/techcorp-lab-root fleet-central-poll
-RemainAfterExit=yes
+ExecStart=/opt/tc-net-cert/venv/bin/python3 -m tc_net_cert.fleet.central_poll
 
 [Install]
 WantedBy=multi-user.target

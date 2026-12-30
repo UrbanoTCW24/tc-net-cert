@@ -27,8 +27,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 Environment=TC_NET_CERT_SUPABASE=/root/.config/tc-net-cert/supabase.env
-ExecStart=/usr/local/sbin/techcorp-lab-root fleet-register
-RemainAfterExit=yes
+ExecStart=/opt/tc-net-cert/venv/bin/python3 -m tc_net_cert.fleet.central_poll
 
 [Install]
 WantedBy=multi-user.target
@@ -43,12 +42,13 @@ if [[ ! -f "${TIMER_SRC}" && -n "${PYTHON_SITE}" ]]; then
 fi
 [[ -f "${TIMER_SRC}" ]] && install -m 644 "${TIMER_SRC}" /etc/systemd/system/tc-net-cert-fleet-agent.timer
 
-if [[ -x /usr/local/sbin/techcorp-lab-root ]]; then
+if [[ -x "${PREFIX}/venv/bin/python3" ]] && \
+    "${PREFIX}/venv/bin/python3" -c "import tc_net_cert.fleet.central_poll" 2>/dev/null; then
     systemctl daemon-reload
     systemctl enable tc-net-cert-fleet-agent.timer
     systemctl start tc-net-cert-fleet-agent.timer || true
     systemctl start tc-net-cert-fleet-agent.service || true
     log "Timer fleet central (poll cada 2 min) habilitado."
 else
-    log "AVISO: techcorp-lab-root ausente; habilite el servicio tras instalar el wheel."
+    log "AVISO: wheel sin tc_net_cert.fleet; aplique OTA piloto antes del timer."
 fi
