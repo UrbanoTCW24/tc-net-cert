@@ -174,7 +174,8 @@ class TestReleaseSync42P01(unittest.TestCase):
         }
         with mock.patch.object(release_sync, "_fetch_manifest_url", return_value=offer):
             with mock.patch.object(release_sync, "_fetch_from_database") as db_mock:
-                out = release_sync.sync_release_offer(env_path=env, current_version="1.0.0")
+                with mock.patch.object(release_sync, "write_cached_offer"):
+                    out = release_sync.sync_release_offer(env_path=env, current_version="1.0.0")
         self.assertTrue(out["ok"])
         self.assertEqual(out["source"], "manifest")
         db_mock.assert_not_called()
