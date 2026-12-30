@@ -83,6 +83,16 @@ def execute_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
         else:
             offer = payload
         ver, url, sha = verify_offer(offer)
+        cur = ""
+        try:
+            from tc_net_cert.version import __version__
+
+            cur = __version__
+        except Exception:
+            pass
+        if cur and ver and cur == ver:
+            return True, {"skipped": True, "version": ver, "reason": "ya_en_version_objetivo"}, ""
+
         outcome = _apply_update(url, sha)
         ok = outcome.get("exit_code") == 0
         return ok, {"version": ver, **outcome}, "" if ok else "ota_update falló"

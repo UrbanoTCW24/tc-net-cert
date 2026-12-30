@@ -15,7 +15,7 @@ VENV="${PREFIX}/venv"
 APPLY="${PREFIX}/scripts/apply-update.sh"
 PYTHON="${VENV}/bin/python3"
 AGENT_JSON="/var/lib/tc-net-cert/fleet_agent.json"
-MIN_TARGET="1.3.7"
+MIN_TARGET="${TC_NET_CERT_MIN_AGENT_VERSION:-1.3.7}"
 
 log() { printf '[enroll-fleet] %s\n' "$*"; }
 fail() { log "ERROR: $*"; exit 1; }

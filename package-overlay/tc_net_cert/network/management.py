@@ -427,6 +427,46 @@ def persist_lab_routing(executor: Executor, *, wifi_connection: str = "") -> lis
     return notes
 
 
+def ensure_management_mac_in_config(config_path) -> tuple[str, bool]:
+    """If management_mac is empty, infer from default route and persist (backup)."""
+    from pathlib import Path as _Path
+
+    from tc_net_cert.config.loader import config_to_document, load_config, normalize_mac, parse_config, save_config
+    from tc_net_cert.config.station_ports import backup_config
+    from tc_net_cert.network.discovery import discover_interfaces, index_by_mac
+
+    path = _Path(config_path)
+    config, _ = load_config(path)
+    if str(config.management_mac or "").strip():
+        try:
+            return normalize_mac(config.management_mac), False
+        except Exception:
+            pass
+    executor = SystemExecutor()
+    interfaces = discover_interfaces(executor)
+    plane = detect_management(executor, interfaces)
+    dev = str(plane.default_route_interface or "").strip()
+    if not dev:
+        return "", False
+    try:
+        by_mac = index_by_mac(interfaces)
+    except RuntimeError:
+        return "", False
+    rec = next((r for r in interfaces if r.name == dev), None)
+    if rec is None or not rec.mac:
+        return "", False
+    mac = normalize_mac(rec.mac)
+    backup_config(path)
+    document = config_to_document(config)
+    document.setdefault("network", {})
+    if isinstance(document["network"], dict):
+        document["network"]["management_mac"] = mac
+    else:
+        document["management_mac"] = mac
+    save_config(parse_config(document), path)
+    return mac, True
+
+
 def _ssh_server_ip() -> str:
     raw = os.environ.get("SSH_CONNECTION", "").strip()
     if raw:

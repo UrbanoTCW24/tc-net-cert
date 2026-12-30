@@ -140,13 +140,18 @@ def register_fleet_agent(
     try:
         config, _ = load_config(cfg_path)
         from tc_net_cert.config.remote_sync import get_or_register_tool_identity, resolve_country_code
+        from tc_net_cert.network.management import ensure_management_mac_in_config
         from tc_net_cert.version import __version__
+
+        mgmt_mac, _ = ensure_management_mac_in_config(cfg_path)
+        if mgmt_mac and not str(config.management_mac or "").strip():
+            config, _ = load_config(cfg_path)
 
         tool_payload = get_or_register_tool_identity(
             station_id=config.station,
             country_code=resolve_country_code(config.station),
             installed_version=__version__,
-            mac_host=config.management_mac,
+            mac_host=config.management_mac or mgmt_mac,
             env_path=env_file,
         )
         tool_ok = bool(tool_payload.get("ok"))

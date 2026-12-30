@@ -172,4 +172,10 @@ else
     log "Servicio tc-net-cert-web no activo; reinicie el panel manualmente."
 fi
 
+if systemctl list-unit-files tc-net-cert-fleet-agent.timer 2>/dev/null | grep -q enabled; then
+    systemctl reset-failed tc-net-cert-fleet-agent.service 2>/dev/null || true
+    systemctl restart tc-net-cert-fleet-agent.timer 2>/dev/null || true
+    log "Timer Fleet Central reiniciado tras OTA."
+fi
+
 log "Actualización aplicada."

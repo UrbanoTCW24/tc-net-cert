@@ -10,8 +10,8 @@
   "enroll_script_commit": "",
   "min_agent_version": "1.3.7",
   "new_station": {
-    "wheel_version": "1.3.7",
-    "wheel_tag": "v1.3.7",
+    "wheel_version": "1.3.8",
+    "wheel_tag": "v1.3.8",
     "prerequisite": "supabase.env en /root/.config/tc-net-cert/",
     "after_base_install_run": "install-fleet-station.sh",
     "docs": "docs/FLEET-STATION-INSTALL.md"
