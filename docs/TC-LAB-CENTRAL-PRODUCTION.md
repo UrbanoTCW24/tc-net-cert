@@ -34,7 +34,9 @@ vercel --prod
 
 **URL administrativa (despliegue inicial):** https://fleet-central-seven.vercel.app  
 
-> Configurar en Vercel → **Settings → Environment Variables**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FLEET_ADMIN_API_KEY`, `FLEET_OPERATOR_API_KEY`, `FLEET_PILOT_MANIFEST_URL` (Production). **Redeploy** tras añadirlas.
+Variables Production configuradas vía `fleet-central/scripts/configure-vercel-production.py`.  
+Vault local (claves dashboard): `fleet-central/.secrets/CREDENTIALS-VAULT.local` (gitignored).  
+Playwright: `cd fleet-central && npm run test:e2e`
 
 ## 4. OTA permanente
 
