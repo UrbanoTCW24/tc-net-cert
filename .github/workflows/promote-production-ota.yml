@@ -1,11 +1,11 @@
-# Promoción manual a producción (main fleet-manifest). Solo tras QA piloto.
+# Promoción manual: mismo artefacto piloto → fleet-manifest.json en main.
 name: Promote OTA Production
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versión ya publicada (ej. 1.3.4)"
+        description: "Versión publicada (debe coincidir con fleet-manifest.pilot.json)"
         required: true
       confirm:
         description: "Escriba PROMOTE para confirmar"
@@ -19,29 +19,55 @@ jobs:
     if: inputs.confirm == 'PROMOTE'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
-      - name: Copiar manifiesto piloto → producción
+      - name: Validar manifiesto piloto permanente
         run: |
           VER="${{ inputs.version }}"
-          PILOT="release/fleet-manifest.pilot-${VER}.json"
-          PROD="release/fleet-manifest.json"
-          [[ -f "${PILOT}" ]] || { echo "Falta ${PILOT}"; exit 1; }
-          cp "${PILOT}" "${PROD}"
+          [[ -f release/fleet-manifest.pilot.json ]] || { echo "Falta release/fleet-manifest.pilot.json en main"; exit 1; }
+          PILOT_VER="$(python3 -c "import json; print(json.load(open('release/fleet-manifest.pilot.json'))['version'])")"
+          if [[ "${PILOT_VER}" != "${VER}" ]]; then
+            echo "pilot.json es v${PILOT_VER}, se pidió v${VER}"
+            exit 1
+          fi
+          ARCHIVE="release/fleet-manifest.pilot-${VER}.json"
+          if [[ -f "${ARCHIVE}" ]]; then
+            python3 - <<PY
+          import json
+          a = json.load(open("${ARCHIVE}", encoding="utf-8"))
+          p = json.load(open("release/fleet-manifest.pilot.json", encoding="utf-8"))
+          for key in ("url", "sha256", "wheel"):
+              if a.get(key) != p.get(key):
+                  raise SystemExit(f"Mismatch {key}: archive vs pilot.json")
+          PY
+          fi
+          chmod +x scripts/verify-public-wheel-sha.sh 2>/dev/null || true
+          if [[ -x scripts/verify-public-wheel-sha.sh ]]; then
+            bash scripts/verify-public-wheel-sha.sh release/fleet-manifest.pilot.json
+          fi
+
+      - name: Promover a producción (mismo URL/SHA)
+        run: |
           python3 - <<PY
           import json
           from pathlib import Path
-          p = Path("${PROD}")
-          d = json.loads(p.read_text(encoding="utf-8"))
+          src = Path("release/fleet-manifest.pilot.json")
+          dst = Path("release/fleet-manifest.json")
+          d = json.loads(src.read_text(encoding="utf-8"))
           d["channel"] = "lab"
-          d["note"] = f"Flota producción v{d.get('version')} — promovido desde piloto"
-          p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          d["note"] = f"Flota producción v{d.get('version')} — promovido desde pilot.json"
+          dst.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
 
-      - name: Commit fleet-manifest (main)
+      - name: Commit en main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add release/fleet-manifest.json
-          git commit -m "chore(ota): promote fleet manifest v${{ inputs.version }}"
-          git push
+          git diff --staged --quiet && { echo "Sin cambios"; exit 0; }
+          git commit -m "chore(ota): promote fleet manifest v${{ inputs.version }} to production"
+          git push origin main

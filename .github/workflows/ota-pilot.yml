@@ -9,6 +9,7 @@ on:
       - "package-overlay/**"
       - "tests/**"
       - "pyproject.toml"
+      - "release/fleet-manifest.pilot.json"
       - "release/fleet-manifest.pilot-*.json"
 
 jobs:
@@ -37,8 +38,8 @@ jobs:
       - name: Validate pilot manifest (if version matches)
         run: |
           VER="$(grep -E '^__version__' package-overlay/tc_net_cert/version.py | sed -E 's/.*"([^"]+)".*/\1/')"
-          MANIFEST="release/fleet-manifest.pilot-${VER}.json"
-          if [[ -f "${MANIFEST}" ]]; then
+          for MANIFEST in "release/fleet-manifest.pilot.json" "release/fleet-manifest.pilot-${VER}.json"; do
+            [[ -f "${MANIFEST}" ]] || continue
             python3 - <<PY
           import json, re, zipfile, hashlib
           from pathlib import Path
@@ -53,6 +54,6 @@ jobs:
               text = zf.read([n for n in zf.namelist() if n.endswith("version.py")][0]).decode()
           m = re.search(r'__version__\s*=\s*"([^"]+)"', text)
           assert m and m.group(1) == ver
-          print("pilot manifest OK for", ver)
+          print("pilot manifest OK for", ver, "via", "${MANIFEST}")
           PY
-          fi
+          done

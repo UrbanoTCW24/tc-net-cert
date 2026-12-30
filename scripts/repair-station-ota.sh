@@ -12,7 +12,7 @@ RAW="https://raw.githubusercontent.com/${REPO}/${RAW_BRANCH}"
 PREFIX="${TC_NET_CERT_PREFIX:-/opt/tc-net-cert}"
 VENV="${TC_NET_CERT_VENV:-${PREFIX}/venv}"
 MANIFEST_URL="${TC_NET_CERT_RELEASE_MANIFEST_URL:-${RAW}/release/fleet-manifest.json}"
-PILOT_MANIFEST="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/release/1.3.3/release/fleet-manifest.pilot-1.3.3.json}"
+PILOT_MANIFEST="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/release/1.3.3/release/fleet-manifest.pilot.json}"
 APPLY="${PREFIX}/scripts/apply-update.sh"
 LOG="/var/lib/tc-net-cert/last-update.log"
 
@@ -132,14 +132,23 @@ case "${MODE}" in
     --apply-pilot-134)
         BRANCH="release/1.3.3"
         RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
-        MANIFEST_URL="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/${BRANCH}/release/fleet-manifest.pilot-1.3.4.json}"
+        MANIFEST_URL="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/${BRANCH}/release/fleet-manifest.pilot.json}"
         log "Actualizando apply-update.sh desde ${BRANCH}…"
         mkdir -p "$(dirname "${APPLY}")"
         curl -fsSL "${RAW}/scripts/apply-update.sh" -o "${APPLY}"
         chmod 755 "${APPLY}"
-        apply_from_manifest "${MANIFEST_URL}" "piloto 1.3.4"
+        apply_from_manifest "${MANIFEST_URL}" "piloto (fleet-manifest.pilot.json)"
+        ;;
+    --apply-pilot)
+        BRANCH="${TC_NET_CERT_RAW_BRANCH:-release/1.3.3}"
+        RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
+        MANIFEST_URL="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/${BRANCH}/release/fleet-manifest.pilot.json}"
+        mkdir -p "$(dirname "${APPLY}")"
+        curl -fsSL "${RAW}/scripts/apply-update.sh" -o "${APPLY}"
+        chmod 755 "${APPLY}"
+        apply_from_manifest "${MANIFEST_URL}" "piloto permanente"
         ;;
     *)
-        die "Uso: $0 [--diagnose|--apply-fleet|--apply-pilot-lab002|--apply-pilot-133|--apply-pilot-134]"
+        die "Uso: $0 [--diagnose|--apply-fleet|--apply-pilot|--apply-pilot-lab002|--apply-pilot-133|--apply-pilot-134]"
         ;;
 esac

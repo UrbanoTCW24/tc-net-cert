@@ -1,4 +1,4 @@
-# Tag vX.Y.Z → wheel + update_offer.json + GitHub Release (opcional Supabase HQ).
+# Tag vX.Y.Z en commit con version.py alineado → wheel único + manifiestos piloto.
 name: Release
 
 on:
@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -27,21 +29,31 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
-      - name: Verify tag matches package version
+      - name: Verify tag commit matches package version
         run: |
           PKG="$(grep -E '^__version__' package-overlay/tc_net_cert/version.py | sed -E 's/.*"([^"]+)".*/\1/')"
           if [ "${PKG}" != "${{ steps.meta.outputs.version }}" ]; then
             echo "Tag ${{ steps.meta.outputs.tag }} but version.py is ${PKG}"
             exit 1
           fi
+          HEAD="$(git rev-parse HEAD)"
+          echo "Release commit: ${HEAD}"
+          git log -1 --oneline
 
-      - name: Build wheel and USB kit
+      - name: Unit tests
+        env:
+          PYTHONPATH: package-overlay
+        run: |
+          pip install pytest typer rich pydantic pyyaml jinja2 'psycopg[binary]' requests
+          python -m pytest tests/ -q
+
+      - name: Build wheel (artefacto único)
         run: |
           python -m pip install --upgrade pip build
           python -m build --wheel
           bash scripts/build-usb-kit.sh
 
-      - name: Write pilot OTA manifest (no promover main automáticamente)
+      - name: Write pilot manifests (permanente + auditoría)
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           VER: ${{ steps.meta.outputs.version }}
@@ -62,17 +74,25 @@ jobs:
               "channel": "lab-pilot",
               "sha256": os.environ["SHA256"],
               "wheel": whl.name,
-              "note": f"Piloto GitHub {os.environ['TAG']} — promover main tras QA",
+              "note": f"Piloto OTA v{ver} — tag {os.environ['TAG']} commit trazable",
           }
-          pilot = Path(f"release/fleet-manifest.pilot-{ver}.json")
-          pilot.write_text(json.dumps(offer, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          Path("release/fleet-manifest.pilot.json").write_text(
+              json.dumps(offer, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          Path(f"release/fleet-manifest.pilot-{ver}.json").write_text(
+              json.dumps(offer, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          prod = {**offer, "channel": "lab", "note": f"Promover desde piloto v{ver} tras QA"}
           Path("dist_usb/update_offer.json").write_text(
-              json.dumps({**offer, "channel": "lab"}, ensure_ascii=False, indent=2) + "\n",
+              json.dumps(prod, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           PY
 
       - name: Create GitHub Release
+        id: gh_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -83,8 +103,32 @@ jobs:
             dist_usb/tc-net-cert-install-${{ steps.meta.outputs.version }}.tar.gz
             dist_usb/update_offer.json
             dist_usb/version.json
+            release/fleet-manifest.pilot.json
             release/fleet-manifest.pilot-${{ steps.meta.outputs.version }}.json
             scripts/install-online.sh
+            scripts/verify-public-wheel-sha.sh
+
+      - name: Verify public download SHA-256
+        run: |
+          chmod +x scripts/verify-public-wheel-sha.sh
+          sleep 5
+          bash scripts/verify-public-wheel-sha.sh release/fleet-manifest.pilot.json
+
+      - name: Commit pilot manifests to release/1.3.3
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          VER="${{ steps.meta.outputs.version }}"
+          cp release/fleet-manifest.pilot.json "/tmp/fleet-manifest.pilot.json"
+          cp "release/fleet-manifest.pilot-${VER}.json" "/tmp/fleet-manifest.pilot-${VER}.json"
+          git fetch origin release/1.3.3
+          git checkout release/1.3.3
+          cp "/tmp/fleet-manifest.pilot.json" release/fleet-manifest.pilot.json
+          cp "/tmp/fleet-manifest.pilot-${VER}.json" "release/fleet-manifest.pilot-${VER}.json"
+          git add release/fleet-manifest.pilot.json "release/fleet-manifest.pilot-${VER}.json"
+          git diff --staged --quiet && exit 0
+          git commit -m "chore(ota): pilot manifests v${VER}"
+          git push origin release/1.3.3
 
       - name: Publish wheel to Supabase (opcional HQ)
         env:
