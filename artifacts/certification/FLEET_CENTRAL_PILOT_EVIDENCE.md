@@ -6,10 +6,10 @@ Completar en campo. Sin este archivo firmado → **NO** emitir `TC_NET_CERT_CENT
 
 | Campo | Valor |
 |-------|--------|
-| URL dashboard Vercel | |
-| Release GitHub | v1.3.7 |
-| SHA-256 wheel público | |
-| Manifiesto piloto URL | |
+| URL dashboard Vercel | https://fleet-central-seven.vercel.app |
+| Release GitHub | https://github.com/UrbanoTCW24/tc-net-cert/releases/tag/v1.3.7 |
+| SHA-256 wheel público | `149311575e813a9f6af86e6085cea2811bb82e865c4f0becf9df9bb7320de0e4` |
+| Manifiesto piloto URL | `…/release/1.3.3/release/fleet-manifest.pilot.json` |
 
 ## LAB-002
 
