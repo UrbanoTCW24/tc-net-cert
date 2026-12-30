@@ -34,7 +34,7 @@ curl -fsSL …/enroll-fleet-central.sh | sudo bash -s
 Compruebe que el script descargado incluye `legacy-bootstrap-2026-12-30` en los comentarios. Si `raw.githubusercontent.com` sirve una versión antigua, fije el commit del tip de `release/1.3.3`:
 
 ```bash
-export TC_NET_CERT_RAW_REF="<SHA-del-tip-release/1.3.3>"
+export TC_NET_CERT_RAW_REF="518000a966161bb2bd33a332ef5c280855bf948a"
 curl -fsSL "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/${TC_NET_CERT_RAW_REF}/scripts/enroll-fleet-central.sh" | \
   sudo bash -s -- https://fleet-central-seven.vercel.app
 ```
