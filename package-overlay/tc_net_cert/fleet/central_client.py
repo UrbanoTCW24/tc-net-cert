@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+_REQUEST_RETRIES = 3
+_REQUEST_BACKOFF_S = (2.0, 5.0, 10.0)
 
 from tc_net_cert.fleet.agent_register import AGENT_STATE_PATH
 
@@ -51,17 +55,24 @@ def _request(method: str, path: str, token: str, body: dict | None = None) -> di
             "Accept": "application/json",
         },
     )
-    try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            return json.loads(resp.read().decode())
-    except urllib.error.HTTPError as exc:
+    last_err: dict = {"ok": False, "error": "sin intento"}
+    for attempt in range(_REQUEST_RETRIES):
         try:
-            detail = json.loads(exc.read().decode())
-        except Exception:
-            detail = {"error": exc.reason or str(exc)}
-        return {"ok": False, "http_status": exc.code, **detail}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)[:200]}
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                return json.loads(resp.read().decode())
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = json.loads(exc.read().decode())
+            except Exception:
+                detail = {"error": exc.reason or str(exc)}
+            last_err = {"ok": False, "http_status": exc.code, **detail}
+            if exc.code < 500:
+                return last_err
+        except Exception as exc:
+            last_err = {"ok": False, "error": str(exc)[:200]}
+        if attempt + 1 < _REQUEST_RETRIES:
+            time.sleep(_REQUEST_BACKOFF_S[min(attempt, len(_REQUEST_BACKOFF_S) - 1)])
+    return last_err
 
 
 def enroll(report: dict) -> dict:

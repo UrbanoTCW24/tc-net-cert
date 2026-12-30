@@ -6,7 +6,9 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 Environment=TC_NET_CERT_SUPABASE=/root/.config/tc-net-cert/supabase.env
-ExecStart=/opt/tc-net-cert/scripts/fleet-central-poll.sh
+ExecStart=/opt/tc-net-cert/venv/bin/python3 -m tc_net_cert.fleet.central_poll
+StandardOutput=append:/var/log/tc-net-cert/fleet-poll.log
+StandardError=append:/var/log/tc-net-cert/fleet-poll.log
 
 [Install]
 WantedBy=multi-user.target

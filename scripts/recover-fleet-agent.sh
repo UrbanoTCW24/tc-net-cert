@@ -12,9 +12,8 @@ curl -fsSL "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/${TC_NET_C
   -o "${PREFIX}/scripts/ensure-fleet-systemd.sh"
 chmod 755 "${PREFIX}/scripts/ensure-fleet-systemd.sh"
 
-bash "${PREFIX}/scripts/ensure-fleet-systemd.sh"
+TC_FLEET_SYSTEMD_INSTALL=1 bash "${PREFIX}/scripts/ensure-fleet-systemd.sh"
 systemctl reset-failed tc-net-cert-fleet-agent.service 2>/dev/null || true
-systemctl restart tc-net-cert-fleet-agent.timer
 
 echo "=== web (no bloquea agente tras fix systemd) ==="
 systemctl is-active tc-net-cert-web.service 2>/dev/null || echo "web inactivo o ausente"

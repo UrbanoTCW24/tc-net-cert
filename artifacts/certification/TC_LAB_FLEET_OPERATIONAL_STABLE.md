@@ -1,43 +1,40 @@
 # Dictamen — `TC_LAB_FLEET_OPERATIONAL_STABLE`
 
-**Fecha:** 2026-12-30  
-**Alcance:** Estabilización operativa Fleet Central (sin reconstruir certificador ni TC-ERP).
+**Alcance:** Agente Fleet estable (install / run / recover). Sin UIX, LAN ni releases nuevos hasta PASS.
 
-## Cambios desplegables (scripts + Vercel)
+## Arquitectura (2026-12-30)
 
-| Área | Entrega |
-|------|---------|
-| P0 Agente | `ensure-fleet-systemd.sh`, `fleet-central-poll.sh`, `recover-fleet-agent.sh` — units no sobrescritas por wheel/provision legacy |
-| P1 Cola | Lease atómico (1 cmd/poll), expiración stale, OTA skip si ya en objetivo, dedup al encolar, **POST /api/admin/commands/cancel** |
-| P2 UI | Dashboard: auto-refresh 30s, cola, auditoría, cancelar cola, estilo TechCorp |
+| Capa | Cuándo | Scripts |
+|------|--------|---------|
+| **Install/update** | enroll, `apply-update` | `ensure-fleet-systemd` con `TC_FLEET_SYSTEMD_INSTALL=1` |
+| **Run** | timer ~2 min | `python3 -m tc_net_cert.fleet.central_poll` — **sin** ensure/curl/timer restart |
+| **Recover** | una vez por incidente | `fleet-comm-unblock.sh` |
 
-## Recuperación LAB-005 (una vez, autorizado cancelar cola)
-
-**HQ — cancelar 8 órdenes pendientes** (dashboard → Cancelar cola, o API admin):
-
-```http
-POST /api/admin/commands/cancel
-{ "station_codes": ["LAB-005"], "reason": "P0 recuperación agente" }
-```
-
-**Estación — restaurar timer** (único acceso físico si agente caído):
+## Recuperación LAB-005 (única intervención local autorizada)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/recover-fleet-agent.sh | sudo bash
+curl -fsSL "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/fleet-comm-unblock.sh" | sudo bash
 ```
 
-## Criterios de aceptación
+Verificar: `ExecStart=...python3 -m tc_net_cert.fleet.central_poll`, `installed 1.3.8`, timer `active`.
 
-| Criterio | Estado |
-|----------|--------|
-| Heartbeat automático 30 min LAB-005 | **Pendiente evidencia** post-deploy + recover |
-| Diag desde Vercel sin SSH | **Pendiente** tras cola limpia |
-| Sin comandos duplicados activos | **Implementado** backend; validar tras cancel |
-| Dashboard refleja cola/errores | **Implementado** UI |
-| LAB-002 | **Después** de PASS LAB-005 |
+## Pruebas A–H
+
+| ID | Criterio | Evidencia | Estado |
+|----|----------|-----------|--------|
+| A | `installed_version` **1.3.8** en HB HQ | `GET /api/admin/stations` | Pendiente |
+| B | Unit canónico, journal limpio | `systemctl cat`, `journalctl` | Pendiente post-unblock |
+| C | Recover sin reinstalar certificador | unblock OK | Pendiente |
+| D | 30 min HB automáticos | timestamps HQ | Pendiente |
+| E | Reboot autorizado | — | Pendiente |
+| F | Reconexión sin SSH post-reboot | HQ ONLINE | Pendiente |
+| G | `diagnostics` remoto encolado | Fleet Central | Pendiente |
+| H | `diagnostics` **completed** + JSON versión | `fleet_commands` | Pendiente |
+
+**OTA 65544080:** completed — no encolar OTA duplicadas en LAB-005.
 
 ## Veredicto
 
 | | |
 |--|--|
-| **`TC_LAB_FLEET_OPERATIONAL_STABLE`** | **PENDIENTE** — desplegar Vercel + `recover-fleet-agent` LAB-005 + evidencia 30 min heartbeat + 1 diag remoto |
+| **`TC_LAB_FLEET_OPERATIONAL_STABLE`** | **PENDIENTE** — ejecutar unblock LAB-005 + evidencia D, F, H |

@@ -68,6 +68,10 @@ def run_once() -> dict:
             ok, result, err = execute_command(kind, payload)
             complete_command(cmd_id, ok=ok, result=result, error=err)
             summary["steps"].append({"executed": cmd_id, "kind": kind, "ok": ok})
+            if kind == "ota_update" and ok:
+                post = _post_check()
+                if post:
+                    summary["steps"].append({"heartbeat_post_ota": heartbeat(post)})
     else:
         summary["steps"].append({"central": "omitido (sin fleet_central_url)"})
 

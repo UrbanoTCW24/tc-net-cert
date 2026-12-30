@@ -156,9 +156,11 @@ fi
 sync_ota_scripts_from_wheel
 
 if [[ -x "${INSTALL_ROOT}/scripts/ensure-fleet-systemd.sh" ]]; then
-    bash "${INSTALL_ROOT}/scripts/ensure-fleet-systemd.sh" || log "AVISO: ensure-fleet-systemd falló."
+    TC_FLEET_SYSTEMD_INSTALL=1 bash "${INSTALL_ROOT}/scripts/ensure-fleet-systemd.sh" \
+        || log "AVISO: ensure-fleet-systemd falló."
 elif [[ -x "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" ]]; then
-    bash "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" || log "AVISO: agente central no instalado."
+    TC_FLEET_SYSTEMD_INSTALL=1 bash "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" \
+        || log "AVISO: agente central no instalado."
 fi
 
 trap - ERR
@@ -172,10 +174,12 @@ else
     log "Servicio tc-net-cert-web no activo; reinicie el panel manualmente."
 fi
 
-if systemctl list-unit-files tc-net-cert-fleet-agent.timer 2>/dev/null | grep -q enabled; then
+if [[ "${TC_NET_CERT_FLEET_OTA_IN_PROGRESS:-}" == "1" ]]; then
+    log "OTA desde agente Fleet: sin restart timer ni start anidado; heartbeat en el mismo ciclo poll."
+elif systemctl list-unit-files tc-net-cert-fleet-agent.timer 2>/dev/null | grep -q enabled; then
     systemctl reset-failed tc-net-cert-fleet-agent.service 2>/dev/null || true
     systemctl restart tc-net-cert-fleet-agent.timer 2>/dev/null || true
-    log "Timer Fleet Central reiniciado tras OTA."
+    log "Timer Fleet Central reiniciado tras OTA (panel/apply local)."
 fi
 
 log "Actualización aplicada."

@@ -18,11 +18,15 @@ def _apply_update(url: str, sha: str) -> dict:
         bundled = Path(__file__).resolve().parents[1] / "ota" / "apply-update.sh"
         if bundled.is_file():
             script = bundled
+    import os
+
+    env = {**os.environ, "TC_NET_CERT_FLEET_OTA_IN_PROGRESS": "1"}
     proc = subprocess.run(
         ["bash", str(script), url, sha],
         capture_output=True,
         text=True,
         timeout=600,
+        env=env,
     )
     return {
         "exit_code": proc.returncode,

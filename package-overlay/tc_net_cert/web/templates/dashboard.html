@@ -867,10 +867,19 @@
       if (dialog) dialog.hidden = true;
     }
 
+    function paintAppVersion(payload) {
+      const pill = document.getElementById("pkg-version");
+      if (pill && payload && payload.app_version) {
+        pill.textContent = "v" + String(payload.app_version);
+        pill.title = "Versión del software";
+      }
+    }
+
     function paintUpdateOffer(payload) {
       const node = document.getElementById("update-pill");
       const applyBtn = document.getElementById("btn-apply-update");
       lastOtaOffer = payload;
+      paintAppVersion(payload);
       if (!node || !payload) return;
       if (payload.update_pending) {
         const label = payload.update_version ? "Nueva " + payload.update_version : "Actualización pendiente";
@@ -920,7 +929,18 @@
           paintUpdateOffer(data);
           const src = data.source ? " (" + data.source + ")" : "";
           if (!data.update_pending) {
-            window.alert("Versión actual (" + (data.app_version || "") + "). No hay release más nuevo" + src + ".");
+            const note =
+              data.app_version === "1.3.8"
+                ? "\n\nOTA piloto 1.3.8 puede haberse aplicado desde Fleet Central; recargue la página (F5) si la pastilla no coincide."
+                : "";
+            window.alert(
+              "Versión instalada en esta estación: " +
+                (data.app_version || "—") +
+                ". No hay wheel más nuevo en el manifiesto" +
+                src +
+                "." +
+                note,
+            );
           } else {
             showOtaDialog(data);
           }

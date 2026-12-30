@@ -19,6 +19,9 @@ _DEFAULT_CHANNEL = "lab"
 DEFAULT_FLEET_MANIFEST_URL = (
     "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/main/release/fleet-manifest.json"
 )
+DEFAULT_PILOT_MANIFEST_URL = (
+    "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/release/fleet-manifest.pilot.json"
+)
 
 
 def _parse_env(path: Path) -> dict[str, str]:
@@ -118,8 +121,9 @@ def _fetch_manifest_url(fields: dict[str, str]) -> dict:
     custom = (fields.get("release_manifest_url") or fields.get("update_manifest_url") or "").strip()
     if custom.startswith("https://"):
         candidates.append(custom)
-    if DEFAULT_FLEET_MANIFEST_URL not in candidates:
-        candidates.append(DEFAULT_FLEET_MANIFEST_URL)
+    for fallback in (DEFAULT_FLEET_MANIFEST_URL, DEFAULT_PILOT_MANIFEST_URL):
+        if fallback not in candidates:
+            candidates.append(fallback)
     try:
         import requests
     except ImportError:
