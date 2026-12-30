@@ -41,4 +41,5 @@ tc_net_cert = [
     "sql/*",
     "ota/*.sh",
     "ota/*.py",
+    "ota/*.service",
 ]

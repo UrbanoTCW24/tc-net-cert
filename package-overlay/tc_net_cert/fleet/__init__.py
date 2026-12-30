@@ -1,0 +1,1 @@
+"""Flota legada: registro central y migración sin reinstalar el SO."""

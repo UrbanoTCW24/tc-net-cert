@@ -177,6 +177,9 @@ PY
     [[ -f "${config}" ]] || die "no está el archivo de configuración"
     exec "${PYTHON}" -m tc_net_cert.config.station_ports --config "${config}" --bench "${bench}" --yes
     ;;
+  fleet-register)
+    exec "${PYTHON}" -m tc_net_cert.fleet.agent_register
+    ;;
   *)
     die "comando no permitido"
     ;;

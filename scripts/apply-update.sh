@@ -155,6 +155,10 @@ fi
 
 sync_ota_scripts_from_wheel
 
+if [[ -x "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" ]]; then
+    bash "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" || log "AVISO: agente central no instalado."
+fi
+
 trap - ERR
 NEW_VER="$("${PIP}" show tc-net-cert 2>/dev/null | awk '/^Version:/{print $2}')"
 log "Versión instalada: ${NEW_VER:-desconocida} (antes ${PREV_VER})"

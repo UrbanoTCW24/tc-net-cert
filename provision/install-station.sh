@@ -87,6 +87,9 @@ elif [[ -f "${KIT_ROOT}/package-overlay/techcorp-lab-root" ]]; then
 fi
 
 install -m 644 "${KIT_ROOT}/provision/tc-net-cert-web.service" /etc/systemd/system/tc-net-cert-web.service
+if [[ -f "${KIT_ROOT}/provision/tc-net-cert-fleet-agent.service" ]]; then
+    install -m 644 "${KIT_ROOT}/provision/tc-net-cert-fleet-agent.service" /etc/systemd/system/tc-net-cert-fleet-agent.service
+fi
 systemctl daemon-reload
 systemctl enable tc-net-cert-web.service
 
@@ -183,6 +186,11 @@ if [[ ! -f "${ROOT_CFG}/supabase.env" ]]; then
 # Este archivo no contiene secretos y puede borrarse tras instalar.
 EOF
     chmod 644 "${ROOT_CFG}/supabase.env.placeholder"
+fi
+
+if [[ -f /etc/systemd/system/tc-net-cert-fleet-agent.service && -x /usr/local/sbin/techcorp-lab-root ]]; then
+    systemctl enable tc-net-cert-fleet-agent.service
+    systemctl start tc-net-cert-fleet-agent.service || true
 fi
 
 systemctl restart tc-net-cert-web.service || systemctl start tc-net-cert-web.service

@@ -1,0 +1,13 @@
+[Unit]
+Description=TC-NET-CERT fleet central registration
+After=network-online.target tc-net-cert-web.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=TC_NET_CERT_SUPABASE=/root/.config/tc-net-cert/supabase.env
+ExecStart=/usr/local/sbin/techcorp-lab-root fleet-register
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

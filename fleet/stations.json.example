@@ -1,0 +1,21 @@
+{
+  "defaults": {
+    "ssh_user": "techcorp",
+    "ssh_port": 22,
+    "ssh_identity_file": "%USERPROFILE%\\.ssh\\id_ed25519",
+    "raw_branch": "release/1.3.3",
+    "pilot_manifest_url": "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/release/fleet-manifest.pilot.json"
+  },
+  "stations": [
+    {
+      "lab_id": "LAB-002",
+      "hostname": "lab-002",
+      "management_ip": "10.0.0.102"
+    },
+    {
+      "lab_id": "LAB-005",
+      "hostname": "lab-005",
+      "management_ip": "10.0.0.105"
+    }
+  ]
+}
