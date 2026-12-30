@@ -542,6 +542,18 @@
         <datalist id="portal-models">
           {% for item in portals %}<option value="{{ item.model }}"></option>{% endfor %}
         </datalist>
+        <div class="lab-card" style="margin-top:0.75rem;">
+          <h3 style="margin-top:0;">Adaptadores Ethernet (certificación)</h3>
+          <p class="note">Detecta NIC físicas sin cable, excluye gestión/Wi‑Fi/virtual. Respaldo automático de config.yaml.</p>
+          <div class="mini-actions" style="flex-wrap:wrap;">
+            <button id="detect-lan-8" type="button">Detectar y configurar LAN1–LAN8</button>
+            <button id="detect-lan-4" class="secondary" type="button">Autodetectar 4 LAN</button>
+            <button id="swap-banks" class="secondary" type="button">Intercambiar bancos A↔B</button>
+            <button id="restore-config" class="secondary" type="button" title="Último config.yaml.bak-*">Restaurar respaldo</button>
+            <button id="refresh-port-inventory" class="secondary" type="button">Ver inventario</button>
+          </div>
+          <pre id="port-inventory-panel" class="note" style="max-height:220px;overflow:auto;white-space:pre-wrap;display:none;"></pre>
+        </div>
         <details class="advanced portal-advanced">
           <summary>Perfiles guardados y remapeo completo</summary>
           <div class="lab-card" style="margin-top:0.5rem;">
@@ -1180,9 +1192,7 @@
         go.textContent = "Reconfigurar LAN " + bench;
         go.addEventListener("click", () => {
           document.querySelector('.nav button[data-module="portal"]')?.click();
-          const remap = document.querySelector('[data-bench-remap="' + bench + '"]');
-          if (remap) remap.scrollIntoView({behavior: "smooth", block: "center"});
-          setPortalFeedback("Pulsa Remapear LAN " + bench + " en la tarjeta del banco (pide contraseña de admin).");
+          void remapLan(bench);
         });
         body.appendChild(go);
       } else {
@@ -3500,6 +3510,74 @@
       return bits.join(" · ");
     }
 
+    function renderPortInventory(inv) {
+      const panel = document.getElementById("port-inventory-panel");
+      if (!panel || !inv) return;
+      const lines = [];
+      const st = inv.stats || {};
+      lines.push(
+        "Objetivo " + (inv.layout_target || "?") + " LAN · " +
+        (st.usable || 0) + " NIC uso · " + (st.assigned_logical || 0) + " asignadas · " +
+        (st.excluded || 0) + " excluidas · gestión " + (inv.management_mac || "—")
+      );
+      (inv.detected || []).forEach((row) => {
+        lines.push(
+          [
+            row.assigned_lan || "—",
+            row.kernel,
+            row.mac,
+            row.pci || "",
+            row.driver || "",
+            row.carrier || row.operstate,
+            row.excluded ? "EXCL " + (row.exclusion_reason || "") : (row.protected ? "MGMT" : "OK")
+          ].join(" | ")
+        );
+      });
+      panel.textContent = lines.join("\n");
+      panel.style.display = "block";
+    }
+
+    async function autodetectLan(layout) {
+      if (!confirm("¿Detectar y asignar " + (layout === "4lan" ? "4" : "8") + " LAN? La NIC de gestión no se modifica.")) return;
+      setPortalFeedback("Detectando adaptadores…");
+      const response = await fetch("/api/ports/autodetect", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({token, layout: layout})
+      });
+      const payload = await response.json();
+      if (payload.inventory) renderPortInventory(payload.inventory);
+      const tail = (payload.messages || []).slice(-10).join(" ");
+      if (payload.ok) {
+        setPortalFeedback([formatPortInventory(payload.inventory), tail].filter(Boolean).join(" — "));
+        location.reload();
+      } else {
+        setPortalFeedback([payload.error || "Autodetección falló", tail].filter(Boolean).join(" — "));
+      }
+    }
+
+    async function swapBenchBanks() {
+      if (!confirm("¿Intercambiar MAC de banco A (LAN1–4) y B (LAN5–8)?")) return;
+      setPortalFeedback("Intercambiando bancos…");
+      const response = await fetch("/api/ports/remap", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({token, swap: true})
+      });
+      const payload = await response.json();
+      if (payload.ok) location.reload();
+      else setPortalFeedback(payload.error || "No se pudo intercambiar.");
+    }
+
+    async function refreshPortInventory() {
+      const response = await fetch("/api/ports/inventory");
+      const payload = await response.json();
+      if (payload.ok && payload.inventory) {
+        renderPortInventory(payload.inventory);
+        setPortalFeedback(formatPortInventory(payload.inventory));
+      }
+    }
+
     async function remapLan(benchId) {
       const label = benchId ? "banco " + benchId + " (LAN" + (benchId === "B" ? "5–LAN8" : "1–LAN4") + ")" : "LAN1–LAN8";
       if (!confirm("¿Reconfigurar " + label + "? Asigna adaptadores, limpia namespaces y renueva DHCP. La NIC de gestión no se toca.")) return;
@@ -3566,6 +3644,14 @@
     document.getElementById("discover-benches").addEventListener("click", () => discoverBenches("all"));
     const remapAll = document.getElementById("remap-lan-all");
     if (remapAll) remapAll.addEventListener("click", () => remapLan(""));
+    const detect8 = document.getElementById("detect-lan-8");
+    if (detect8) detect8.addEventListener("click", () => autodetectLan("8lan"));
+    const detect4 = document.getElementById("detect-lan-4");
+    if (detect4) detect4.addEventListener("click", () => autodetectLan("4lan"));
+    const swapBtn = document.getElementById("swap-banks");
+    if (swapBtn) swapBtn.addEventListener("click", () => swapBenchBanks());
+    const invBtn = document.getElementById("refresh-port-inventory");
+    if (invBtn) invBtn.addEventListener("click", () => refreshPortInventory());
     document.querySelectorAll("[data-bench-remap]").forEach((node) => {
       node.addEventListener("click", () => remapLan(node.getAttribute("data-bench-remap")));
     });

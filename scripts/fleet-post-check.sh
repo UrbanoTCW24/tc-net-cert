@@ -62,11 +62,35 @@ if cfg_path.is_file() and yaml:
     cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
     out["management_mac"] = str(cfg.get("management_mac") or "")
     ports = cfg.get("ports") or []
-    out["port_count"] = len(ports) if isinstance(ports, list) else 0
-    if out["port_count"] >= 8:
-        out["bench_layout"] = "8lan"
-    elif out["port_count"] >= 4:
-        out["bench_layout"] = "4lan"
+    if isinstance(ports, dict):
+        out["port_count"] = len(ports)
+    else:
+        out["port_count"] = len(ports) if isinstance(ports, list) else 0
+    try:
+        from tc_net_cert.config.loader import load_config
+        from tc_net_cert.config.station_ports import build_port_inventory
+        from tc_net_cert.core.executor import SystemExecutor
+
+        config, _ = load_config(cfg_path)
+        inv = build_port_inventory(SystemExecutor(), config)
+        st = inv.get("stats") or {}
+        out["port_count"] = int(st.get("assigned_logical") or out["port_count"] or 0)
+        out["lan_detected_total"] = int(st.get("detected_total") or 0)
+        out["lan_usable"] = int(st.get("usable") or 0)
+        out["lan_excluded"] = int(st.get("excluded") or 0)
+        out["lan_missing"] = len(inv.get("missing_logical_ports") or [])
+        target = int(inv.get("layout_target") or 0)
+        if target >= 8 or out["port_count"] >= 8:
+            out["bench_layout"] = "8lan"
+        elif target >= 4 or out["port_count"] >= 4:
+            out["bench_layout"] = "4lan"
+        else:
+            out["bench_layout"] = ""
+    except Exception:
+        if out["port_count"] >= 8:
+            out["bench_layout"] = "8lan"
+        elif out["port_count"] >= 4:
+            out["bench_layout"] = "4lan"
 
 env_path = Path("/root/.config/tc-net-cert/supabase.env")
 if env_path.is_file():

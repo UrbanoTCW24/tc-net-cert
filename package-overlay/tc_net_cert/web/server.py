@@ -626,81 +626,31 @@ def _handler(
                     },
                 )
                 return
-            if path == "/api/ports/remap":
+            if path in {"/api/ports/remap", "/api/ports/autodetect"}:
                 if console.status().get("running"):
                     self._json(409, {"ok": False, "error": "Hay una prueba en curso."})
                     return
-                from tc_net_cert.web.privilege import run_helper
+                from tc_net_cert.web.station_remap import execute_port_remap
 
                 bench = str(body.get("bench_id") or body.get("bench") or "").strip().upper()
                 swap = bool(body.get("swap"))
-                try:
-                    if swap:
-                        import subprocess
-
-                        from tc_net_cert.config.station_ports import build_port_inventory
-                        from tc_net_cert.core.executor import SystemExecutor
-                        from pathlib import Path as _Path
-
-                        swap_script = _Path("/opt/tc-net-cert/scripts/configure-8lan.py")
-                        if not swap_script.is_file():
-                            self._json(
-                                409,
-                                {
-                                    "ok": False,
-                                    "error": "Falta configure-8lan.py en /opt/tc-net-cert/scripts/",
-                                },
-                            )
-                            return
-                        result = subprocess.run(
-                            [
-                                "/opt/tc-net-cert/venv/bin/python3",
-                                str(swap_script),
-                                "--config",
-                                str(console.config_path),
-                                "--swap",
-                            ],
-                            capture_output=True,
-                            text=True,
-                            timeout=120,
-                            check=False,
-                        )
-                        lines = (result.stdout or result.stderr or "").strip().splitlines()
-                        ok = result.returncode == 0
-                        config, _p = load_config(console.config_path)
-                        inventory = build_port_inventory(SystemExecutor(), config)
-                        self._json(
-                            200 if ok else 409,
-                            {
-                                "ok": ok,
-                                "messages": lines,
-                                "inventory": inventory,
-                                "error": "" if ok else (lines[-1] if lines else "No se pudo intercambiar bancos."),
-                                **_status_payload(root, console, monitor, ports),
-                            },
-                        )
-                        return
-                    if bench in {"A", "B"}:
-                        result = run_helper("ports-remap-bench", bench, str(console.config_path))
-                    else:
-                        result = run_helper("ports-remap", str(console.config_path))
-                except ConsoleBusy as exc:
-                    self._json(409, {"ok": False, "error": str(exc)})
-                    return
-                lines = (result.stdout or result.stderr or "").strip().splitlines()
-                ok = result.returncode == 0
-                from tc_net_cert.config.station_ports import build_port_inventory
-                from tc_net_cert.core.executor import SystemExecutor
-
-                config, _ports2 = self._station_view()
-                inventory = build_port_inventory(SystemExecutor(), config)
+                restore = str(body.get("restore_backup") or "").strip()
+                layout = str(body.get("layout") or "").strip().lower()
+                if path == "/api/ports/autodetect" and not layout:
+                    layout = "8lan" if not bench else "auto"
+                outcome = execute_port_remap(
+                    console.config_path,
+                    bench=bench,
+                    layout=layout,
+                    swap=swap,
+                    restore_backup=restore,
+                    auto_confirm=True,
+                )
+                ok = bool(outcome.get("ok"))
                 self._json(
                     200 if ok else 409,
                     {
-                        "ok": ok,
-                        "messages": lines,
-                        "inventory": inventory,
-                        "error": "" if ok else (lines[-1] if lines else "No se pudo remapear LAN."),
+                        **outcome,
                         **_status_payload(root, console, monitor, ports),
                     },
                 )

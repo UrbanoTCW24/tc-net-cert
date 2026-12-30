@@ -126,16 +126,36 @@ def build_port_inventory(
     usable = sort_deterministic(candidates(marked))
     target = resolve_layout_target(visible_count=len(usable), configured_count=len(config.ports))
 
+    mac_to_lan: dict[str, str] = {}
+    for name, port in config.ports.items():
+        try:
+            mac_to_lan[normalize_mac(port.mac)] = name
+        except Exception:
+            continue
+
+    def _carrier(name: str) -> str:
+        try:
+            raw = (Path("/sys/class/net") / name / "carrier").read_text(encoding="utf-8").strip()
+            return "up" if raw == "1" else "down"
+        except OSError:
+            return "unknown"
+
     def _iface_row(record: InterfaceRecord) -> dict:
+        driver = record.driver or ""
+        if record.vendor:
+            driver = f"{driver} ({record.vendor})".strip()
         return {
             "kernel": record.name,
             "mac": record.mac,
             "pci": record.pci_address,
+            "driver": driver,
             "operstate": record.operstate,
+            "carrier": _carrier(record.name) if record.name else "unknown",
             "excluded": record.excluded,
             "exclusion_reason": record.exclusion_reason or "",
             "protected": record.protected,
             "protection_reasons": list(record.protection_reasons),
+            "assigned_lan": mac_to_lan.get(record.mac.lower(), ""),
         }
 
     assigned: dict[str, dict] = {}
@@ -149,6 +169,8 @@ def build_port_inventory(
         assigned[name] = {"mac": port.mac, "kernel": kernel}
 
     missing = [f"LAN{i}" for i in range(1, target + 1) if f"LAN{i}" not in config.ports]
+    excluded_count = sum(1 for r in marked if r.excluded)
+    protected_count = sum(1 for r in marked if r.protected)
     return {
         "layout": os.environ.get("TC_NET_CERT_LAYOUT", "auto"),
         "layout_target": target,
@@ -158,6 +180,15 @@ def build_port_inventory(
         "detected": [_iface_row(r) for r in marked],
         "usable": [_iface_row(r) for r in usable],
         "assigned": assigned,
+        "management_mac": config.management_mac or "",
+        "stats": {
+            "detected_total": len(marked),
+            "usable": len(usable),
+            "excluded": excluded_count,
+            "protected": protected_count,
+            "assigned_logical": len(config.ports),
+            "missing_logical": len(missing),
+        },
     }
 
 
@@ -358,6 +389,10 @@ def plan_and_apply_ports(
     if recover_lines:
         result.messages.append("Namespaces de laboratorio:")
         result.messages.extend(f"  {line}" for line in recover_lines)
+        found = discover_interfaces(executor)
+        marked = _mark_lab_interfaces(executor, found, management_mac=config.management_mac)
+        by_mac = index_by_mac(marked)
+        visible = _certification_candidates(executor, management_mac=config.management_mac, marked=marked)
 
     if not visible:
         result.messages.append("No hay Ethernet apta para certificación (gestión/Wi‑Fi/virtual excluidas).")
@@ -496,6 +531,9 @@ def plan_and_apply_bench_ports(
     if recover_lines:
         result.messages.append("Namespaces de laboratorio:")
         result.messages.extend(f"  {line}" for line in recover_lines)
+        found = discover_interfaces(executor)
+        marked = _mark_lab_interfaces(executor, found, management_mac=config.management_mac)
+        by_mac = index_by_mac(marked)
     visible = _certification_candidates(executor, management_mac=config.management_mac, marked=marked)
     visible_macs = {normalize_mac(record.mac) for record in visible}
     if bench_id == "B" and len(visible) < 8:
@@ -610,6 +648,8 @@ def plan_and_apply_bench_ports(
             by_mac=by_mac,
         )
     )
+    config, _loaded = load_config(config_path)
+    result.inventory = build_port_inventory(executor, config, marked=marked, by_mac=by_mac)
     return result
 
 

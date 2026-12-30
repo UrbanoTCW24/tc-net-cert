@@ -9,6 +9,8 @@ from pathlib import Path
 from tc_net_cert.fleet.idle_guard import station_idle_for_ota
 from tc_net_cert.fleet.manifest_verify import fetch_manifest, verify_offer
 
+CONFIG_PATH = Path("/etc/tc-net-cert/config.yaml")
+
 
 def _apply_update(url: str, sha: str) -> dict:
     script = Path("/opt/tc-net-cert/scripts/apply-update.sh")
@@ -45,20 +47,30 @@ def execute_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
             return False, {"raw": proc.stdout[-1500:]}, str(exc)
 
     if kind == "lan_autoconfig":
+        idle, reason = station_idle_for_ota()
+        if not idle:
+            return False, {"deferred": True}, reason
+
+        from tc_net_cert.web.station_remap import execute_port_remap
+
+        bench = str(payload.get("bench") or payload.get("bench_id") or "").strip().upper()
         layout = str(payload.get("layout") or "auto").strip().lower()
-        args = [
-            "python3",
-            "-m",
-            "tc_net_cert.config.station_ports",
-            "--config",
-            "/etc/tc-net-cert/config.yaml",
-            "--yes",
-        ]
-        if layout in {"4lan", "8lan"}:
-            args.extend(["--layout", layout])
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=300)
-        ok = proc.returncode == 0
-        return ok, {"stdout": proc.stdout[-2000:], "stderr": proc.stderr[-1000:]}, "" if ok else "lan_autoconfig falló"
+        swap = bool(payload.get("swap"))
+        outcome = execute_port_remap(
+            CONFIG_PATH,
+            bench=bench,
+            layout=layout,
+            swap=swap,
+            auto_confirm=True,
+        )
+        ok = bool(outcome.get("ok"))
+        result = {
+            "messages": outcome.get("messages") or [],
+            "inventory": outcome.get("inventory") or {},
+            "backup": outcome.get("backup") or "",
+        }
+        err = str(outcome.get("error") or "")
+        return ok, result, "" if ok else (err or "lan_autoconfig falló")
 
     if kind == "ota_update":
         idle, reason = station_idle_for_ota()

@@ -160,7 +160,7 @@ sync_fleet_units() {
   mkdir -p "${PREFIX}/scripts"
   local f
   for f in install-fleet-agent.sh fleet-post-check.sh enroll-fleet-central.sh install-fleet-station.sh \
-    ensure-fleet-systemd.sh fleet-central-poll.sh recover-fleet-agent.sh; do
+    ensure-fleet-systemd.sh fleet-central-poll.sh recover-fleet-agent.sh sync-engine-overlay.sh; do
     curl -fsSL "${RAW}/scripts/${f}" -o "${PREFIX}/scripts/${f}"
     chmod 755 "${PREFIX}/scripts/${f}"
   done
