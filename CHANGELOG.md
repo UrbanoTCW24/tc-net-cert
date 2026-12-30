@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/). Versión en `
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-29
+
+### Fixed
+- **ERP contrato `ont_runs`:** persiste `report_json` completo (incl. `certificate_sheet`, `dut`, `flows`) para PDF en TC-ERP.
+- **`kind`:** envía `ont` / `emta` real en `ont_runs.kind` (inferido desde DUT).
+- **Anti-regresión sync:** el upsert no reemplaza un `report_json` rico por un stub (portal / re-sync parcial).
+- **Portal identify:** deja de escribir en Supabase sin `run_id` de corrida terminada.
+
+### Added
+- Módulo `tc_net_cert.storage.ont_erp_contract` y pruebas de regresión ERP.
+- `docs/supabase/lab_stations.sql` endurecido (formato `LAB-NNN`, secuencia conciliada, RLS, grants, RPC restringido a `authenticated`/`service_role`).
+- `docs/RELEASE-1.3.3.md` y manifiesto piloto `release/fleet-manifest.pilot-1.3.3.json` (OTA en `fleet-manifest.json` de `main` sigue en 1.3.1 hasta PASS piloto).
+- Panel: píldoras **Estación** + **Herramienta** en cabecera.
+
+[1.3.3]: https://github.com/UrbanoTCW24/tc-net-cert/compare/v1.3.2...v1.3.3
+
 ## [1.3.2] - 2026-12-09
 
 ### Fixed

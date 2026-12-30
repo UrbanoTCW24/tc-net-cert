@@ -1,4 +1,4 @@
-"""Regression tests for LAB database contract (v1.3.2). Stdlib only."""
+"""Regression tests for LAB database contract (v1.3.3). Stdlib only."""
 
 from __future__ import annotations
 
@@ -10,14 +10,57 @@ from pathlib import Path
 from unittest import mock
 
 from tc_net_cert.config import release_sync
+from tc_net_cert.config.release_sync import validate_wheel_artifact
 from tc_net_cert.storage.runs import run_synced_in_cloud, validation_number
+from tc_net_cert.storage.ont_erp_contract import (
+    ONT_MEASUREMENT_KEY,
+    prepare_report_json_for_erp,
+    report_json_has_certificate_sheet,
+    resolve_erp_kind,
+    should_keep_existing_report_json,
+)
 from tc_net_cert.storage.supabase_runs import (
     ONT_UPSERT_RUN_ID_PATTERN,
     SaveRunResult,
+    _ONT_REPORT_JSON_UPDATE,
     _ont_run_ids_query,
     cloud_storage_label,
     merge_cloud_sync_into_report,
 )
+
+
+class TestErpOntContract(unittest.TestCase):
+    def test_measurement_key_latest(self) -> None:
+        self.assertEqual(ONT_MEASUREMENT_KEY, "latest")
+
+    def test_resolve_kind_emta_from_model(self) -> None:
+        self.assertEqual(resolve_erp_kind({"model": "CG-2200", "device_type": ""}), "emta")
+
+    def test_resolve_kind_explicit(self) -> None:
+        self.assertEqual(resolve_erp_kind({"kind": "ont"}), "ont")
+
+    def test_prepare_report_json_enriches_ids(self) -> None:
+        payload = prepare_report_json_for_erp(
+            {"dut": {"serial": "X"}},
+            validation_number="LAB-002-0001",
+            local_run_id="TC-0001",
+            station="LAB-002",
+        )
+        self.assertIsNotNone(payload)
+        assert payload is not None
+        self.assertEqual(payload["validation_number"], "LAB-002-0001")
+        self.assertEqual(payload["run_id"], "TC-0001")
+        self.assertEqual(payload["station"], "LAB-002")
+
+    def test_stub_does_not_replace_rich_report(self) -> None:
+        rich = {"certificate_sheet": {"rows": [{"name": "a"}]}, "dut": {"serial": "1"}}
+        stub = {"dut": {"serial": "1"}}
+        self.assertTrue(should_keep_existing_report_json(existing=rich, incoming=stub))
+        self.assertFalse(should_keep_existing_report_json(existing=stub, incoming=rich))
+
+    def test_sql_guard_certificate_sheet(self) -> None:
+        self.assertIn("certificate_sheet", _ONT_REPORT_JSON_UPDATE)
+        self.assertTrue(report_json_has_certificate_sheet({"certificate_sheet": {}}))
 
 
 class TestOntUpsertContract(unittest.TestCase):
@@ -100,6 +143,17 @@ class TestMergeCloudSync(unittest.TestCase):
             self.assertTrue(payload["cloud_sync"]["ont_runs"])
             self.assertFalse(payload["cloud_sync"]["lab_certification_runs"])
             self.assertTrue(payload["cloud_sync"]["lab_cert_skipped"])
+            self.assertTrue(payload["cloud_sync"]["erp_report_json"])
+
+
+class TestWheelArtifactValidation(unittest.TestCase):
+    def test_accepts_canonical_github_url(self) -> None:
+        url = "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.3/tc_net_cert-1.3.3-py3-none-any.whl"
+        self.assertEqual(validate_wheel_artifact(url=url, version="1.3.3"), "")
+
+    def test_rejects_mismatched_basename(self) -> None:
+        url = "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.3/tc_net_cert-1.3.2-py3-none-any.whl"
+        self.assertNotEqual(validate_wheel_artifact(url=url, version="1.3.3"), "")
 
 
 class TestReleaseSync42P01(unittest.TestCase):
@@ -113,7 +167,11 @@ class TestReleaseSync42P01(unittest.TestCase):
     def test_manifest_wins_before_database(self) -> None:
         env = Path(tempfile.mkdtemp()) / "supabase.env"
         env.write_text("password=x\npooler_host=h\npooler_user=u\n", encoding="utf-8")
-        offer = {"version": "9.9.9", "url": "https://example/w.whl", "sha256": "abc"}
+        offer = {
+            "version": "9.9.9",
+            "url": "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v9.9.9/tc_net_cert-9.9.9-py3-none-any.whl",
+            "sha256": "abc",
+        }
         with mock.patch.object(release_sync, "_fetch_manifest_url", return_value=offer):
             with mock.patch.object(release_sync, "_fetch_from_database") as db_mock:
                 out = release_sync.sync_release_offer(env_path=env, current_version="1.0.0")

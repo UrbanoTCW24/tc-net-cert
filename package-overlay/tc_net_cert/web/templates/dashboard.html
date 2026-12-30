@@ -294,7 +294,7 @@
       <button type="button" class="nav-item" data-tab="history">Historial de medición</button>
       <button type="button" class="nav-item" data-tab="settings">Ajustes y referencia</button>
     </nav>
-    <div class="side-foot">{{ station }} · {{ operator }} · {{ port_count }} puertos · {{ network_mode }} · {{ profile }}</div>
+    <div class="side-foot">{{ station_registry_label or station }} · {{ operator }} · {{ port_count }} puertos · {{ network_mode }} · {{ profile }}</div>
   </aside>
   <div class="workspace">
     <header class="topbar">
@@ -306,10 +306,15 @@
         <button type="button" id="btn-sync-profiles" class="sync-rules-btn" title="Actualizar reglas DUT desde Supabase">Sincronizar reglas</button>
         <span id="profiles-sync-pill" class="pill" title="Perfiles en caché local">{{ profiles_meta.count | default(0) }} reglas</span>
         <span id="pkg-version" class="pill" title="Versión del software">v{{ app_version }}</span>
-        {% if tool_number %}
-        <span id="tool-id-pill" class="pill" title="Herramienta certificadora en Supabase">ID {{ tool_number }}</span>
+        {% if station_registry_code %}
+        <span id="station-id-pill" class="pill" title="Estación registrada en Supabase">{{ station_registry_code }}</span>
         {% else %}
-        <span id="tool-id-pill" class="pill muted-pill" title="Registre la herramienta (Supabase)">ID herramienta: —</span>
+        <span id="station-id-pill" class="pill muted-pill" title="Registre la estación (Supabase)">Estación: —</span>
+        {% endif %}
+        {% if tool_number %}
+        <span id="tool-id-pill" class="pill" title="Herramienta certificadora en Supabase">{{ tool_number }}</span>
+        {% else %}
+        <span id="tool-id-pill" class="pill muted-pill" title="Registre la herramienta (Supabase)">Herramienta: —</span>
         {% endif %}
         <button type="button" id="btn-check-update" class="update-check-btn" title="Buscar versión (GitHub fleet-manifest / Supabase)">Buscar actualización</button>
         <button type="button" id="btn-apply-update" class="update-apply-btn" hidden title="Instalar wheel publicado">Actualizar software</button>

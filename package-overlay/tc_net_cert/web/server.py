@@ -336,6 +336,7 @@ def _handler(
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
                     return
+                from tc_net_cert.config.station_provision import station_registry_status
                 from tc_net_cert.config.tool_registry import tool_identity_status
                 from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
 
@@ -346,6 +347,7 @@ def _handler(
                     {
                         "ok": True,
                         **cached,
+                        "station_registry": station_registry_status(),
                         "config_station": config.station or "",
                         "management_mac_configured": bool(config.management_mac),
                         "supabase_configured": supabase_env_path().is_file(),
@@ -758,7 +760,6 @@ def _handler(
                     found["family"] = kind
                 if found.get("ok"):
                     from tc_net_cert.storage.dut_identity import store_identity
-                    from tc_net_cert.storage.supabase_runs import config_path, save_run
 
                     store_reading(found)
                     store_identity(
@@ -767,8 +768,6 @@ def _handler(
                         brand=str(found.get("brand") or ""),
                         model=str(found.get("model") or ""),
                     )
-                    save_outcome = save_run(config_path(), _reading_record(found, config))
-                    found["store_error"] = save_outcome.error
                 self._json(200 if found.get("ok") else 409, found)
                 return
             if path == "/api/portal":
@@ -937,6 +936,13 @@ def _handler(
                 if not url:
                     self._json(400, {"ok": False, "error": "No hay paquete de actualización configurado."})
                     return
+                from tc_net_cert.config.release_sync import validate_wheel_artifact
+
+                remote_ver = str(offer.get("version") or body.get("version") or "").strip()
+                wheel_err = validate_wheel_artifact(url=url, version=remote_ver)
+                if wheel_err:
+                    self._json(400, {"ok": False, "error": wheel_err})
+                    return
                 script = Path("/opt/tc-net-cert/scripts/apply-update.sh")
                 if not script.is_file():
                     self._json(500, {"ok": False, "error": "Falta /opt/tc-net-cert/scripts/apply-update.sh en esta estación."})
@@ -1065,9 +1071,11 @@ def _handler(
             country = resolve_country_code(config.station)
             portals = merge_portals_with_remote(portals, country_code=country, station=config.station)
             profiles_meta = profile_sync_status(config.station)
+            from tc_net_cert.config.station_provision import station_registry_status
             from tc_net_cert.config.tool_registry import tool_identity_status
 
             tool_meta = tool_identity_status()
+            station_meta = station_registry_status()
             measured = str(((report or {}).get("dut") or {}).get("model") or "")
             hitron_model = config.dut.model in {"CGNV5", "CGNV5CLR"}
             kaon_model = config.dut.model in {"", "Kaon", "KAON", "CG-2200", "CG-3000", "CG3000"}
@@ -1131,6 +1139,8 @@ def _handler(
                 profiles_meta=profiles_meta,
                 tool_number=tool_meta.get("tool_number") or "",
                 tool_version=tool_meta.get("tool_version") or __version__,
+                station_registry_code=station_meta.get("station_code") or config.station or "",
+                station_registry_label=station_meta.get("station_code") or config.station or "",
                 reference_catalog=profile_catalog(),
             )
             data = body.encode("utf-8")

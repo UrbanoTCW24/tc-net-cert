@@ -9,8 +9,10 @@ import time
 from pathlib import Path
 
 from tc_net_cert.version import __version__
+from urllib.parse import unquote, urlparse
 
 OFFER_CACHE = Path("/var/lib/tc-net-cert/update_offer.json")
+_WHEEL_SUFFIX = "-py3-none-any.whl"
 _LAB_RELEASES_SCHEMA_CACHE = Path("/var/lib/tc-net-cert/lab_releases_schema.json")
 _DEFAULT_CHANNEL = "lab"
 # HQ edita release/fleet-manifest.json en GitHub; las estaciones leen esta URL (override en supabase.env).
@@ -44,6 +46,29 @@ def _version_tuple(version: str) -> tuple[int, ...]:
 
 def version_newer(remote: str, current: str) -> bool:
     return _version_tuple(remote) > _version_tuple(current)
+
+
+def expected_wheel_basename(version: str) -> str:
+    ver = (version or "").strip()
+    return f"tc_net_cert-{ver}{_WHEEL_SUFFIX}" if ver else ""
+
+
+def validate_wheel_artifact(*, url: str, version: str) -> str:
+    """Return empty if URL/version match the canonical wheel name; else operator-facing error."""
+    raw_url = (url or "").strip()
+    ver = (version or "").strip()
+    if not raw_url or not ver:
+        return "Falta URL o versión del manifiesto."
+    if not raw_url.startswith("https://"):
+        return "Solo se permiten URLs HTTPS para el wheel."
+    path = unquote(urlparse(raw_url).path or "")
+    basename = path.rsplit("/", 1)[-1]
+    expected = expected_wheel_basename(ver)
+    if basename != expected:
+        return f"Nombre de wheel inválido: se esperaba {expected}, la URL termina en {basename!r}."
+    if not basename.startswith("tc_net_cert-") or not basename.endswith(_WHEEL_SUFFIX):
+        return f"Wheel no reconocido: {basename}"
+    return ""
 
 
 def read_cached_offer() -> dict:
@@ -82,6 +107,9 @@ def _manifest_to_offer(loaded: dict) -> dict:
     }
     if note:
         payload["note"] = note
+    wheel_err = validate_wheel_artifact(url=url, version=remote_ver)
+    if wheel_err:
+        return {}
     return payload
 
 
@@ -245,11 +273,12 @@ def sync_release_offer(
         return result
     url = str(offer.get("url") or "").strip()
     remote_ver = str(offer.get("version") or "").strip()
-    pending = bool(url and remote_ver and version_newer(remote_ver, current))
-    if url:
+    wheel_err = validate_wheel_artifact(url=url, version=remote_ver) if url and remote_ver else ""
+    pending = bool(url and remote_ver and not wheel_err and version_newer(remote_ver, current))
+    if url and not wheel_err:
         write_cached_offer(offer)
     result = {
-        "ok": True,
+        "ok": not wheel_err,
         "app_version": current,
         "update_pending": pending,
         "update_version": remote_ver if pending else "",
@@ -259,7 +288,7 @@ def sync_release_offer(
         "update_mandatory": bool(offer.get("mandatory")) if pending else False,
         "update_channel": str(offer.get("channel") or channel),
         "source": offer.get("source") or "unknown",
-        "error": "",
+        "error": wheel_err,
     }
     _OFFER_SYNC_CACHE = (now, result)
     return result

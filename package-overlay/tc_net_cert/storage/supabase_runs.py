@@ -20,6 +20,21 @@ SUPABASE_ENV = "TC_NET_CERT_SUPABASE"
 # Partial unique index ont_runs_run_id_lab_validation_uidx must match this predicate.
 ONT_UPSERT_RUN_ID_PATTERN = r"^LAB-[0-9]{3}-[0-9]{4}$"
 
+# TC-ERP PDF reads report_json on ont_runs; do not replace a rich document with a stub.
+_ONT_REPORT_JSON_UPDATE = """
+    report_json = case
+        when excluded.report_json is null then ont_runs.report_json
+        when coalesce(excluded.report_json ? 'certificate_sheet', false) then excluded.report_json
+        when coalesce(ont_runs.report_json ? 'certificate_sheet', false)
+             and not coalesce(excluded.report_json ? 'certificate_sheet', false)
+        then ont_runs.report_json
+        when octet_length(coalesce(excluded.report_json::text, '{}')) < 400
+             and octet_length(coalesce(ont_runs.report_json::text, '{}')) >= 400
+        then ont_runs.report_json
+        else excluded.report_json
+    end
+"""
+
 
 @dataclass(frozen=True)
 class SaveRunResult:
@@ -65,35 +80,56 @@ def save_run(config_path: Path, record: dict) -> SaveRunResult:
     validation_number = str(record.get("validation_number") or "").strip()
     if not validation_number:
         validation_number = build_validation_number(str(record.get("station") or ""), run_id)
+    from tc_net_cert.storage.ont_erp_contract import (
+        ONT_MEASUREMENT_KEY,
+        prepare_report_json_for_erp,
+        resolve_erp_kind,
+    )
+
     verdict = str(record.get("verdict") or record.get("global_verdict") or "")
+    local_run_id = run_id
+    erp_kind = resolve_erp_kind(record)
+    report_payload = prepare_report_json_for_erp(
+        record.get("report_json"),
+        validation_number=validation_number,
+        local_run_id=local_run_id,
+        station=str(record.get("station") or ""),
+    )
     ont_conflict_where = f"(run_id ~ '{ONT_UPSERT_RUN_ID_PATTERN}')"
     ont_statement = f"""
         insert into public.ont_runs (
-            run_id, station, operator, verdict, model, device_type, serial, mac,
+            run_id, measurement_key, local_run_id, kind, station, operator, verdict,
+            model, device_type, serial, mac,
             software_version, hardware_version, tx_optical_power, rx_optical_power,
             working_voltage, bias_current, working_temperature, wlan_status, wlan_channel,
             ssid_24, ssid_50, wifi_password_24, wifi_password_50, throughput,
-            tool_number, tool_version
+            report_json, tool_number, tool_version
         ) values (
-            %(run_id)s, %(station)s, %(operator)s, %(verdict)s, %(model)s, %(device_type)s,
+            %(run_id)s, %(measurement_key)s, %(local_run_id)s, %(kind)s,
+            %(station)s, %(operator)s, %(verdict)s, %(model)s, %(device_type)s,
             %(serial)s, %(mac)s, %(software_version)s, %(hardware_version)s,
             %(tx_optical_power)s, %(rx_optical_power)s, %(working_voltage)s, %(bias_current)s,
             %(working_temperature)s, %(wlan_status)s, %(wlan_channel)s, %(ssid_24)s, %(ssid_50)s,
             %(wifi_password_24)s, %(wifi_password_50)s, %(throughput)s::jsonb,
-            %(tool_number)s, %(tool_version)s
+            %(report_json)s::jsonb, %(tool_number)s, %(tool_version)s
         )
         on conflict (run_id) where {ont_conflict_where} do update set
+            local_run_id = coalesce(nullif(excluded.local_run_id, ''), ont_runs.local_run_id),
+            kind = case
+                when coalesce(nullif(trim(excluded.kind), ''), '') <> '' then excluded.kind
+                else ont_runs.kind
+            end,
             station = excluded.station,
             operator = excluded.operator,
             verdict = excluded.verdict,
             tool_number = excluded.tool_number,
             tool_version = excluded.tool_version,
-            model = excluded.model,
-            device_type = excluded.device_type,
-            serial = excluded.serial,
-            mac = excluded.mac,
-            software_version = excluded.software_version,
-            hardware_version = excluded.hardware_version,
+            model = coalesce(nullif(excluded.model, ''), ont_runs.model),
+            device_type = coalesce(nullif(excluded.device_type, ''), ont_runs.device_type),
+            serial = coalesce(nullif(excluded.serial, ''), ont_runs.serial),
+            mac = coalesce(nullif(excluded.mac, ''), ont_runs.mac),
+            software_version = coalesce(nullif(excluded.software_version, ''), ont_runs.software_version),
+            hardware_version = coalesce(nullif(excluded.hardware_version, ''), ont_runs.hardware_version),
             tx_optical_power = excluded.tx_optical_power,
             rx_optical_power = excluded.rx_optical_power,
             working_voltage = excluded.working_voltage,
@@ -106,6 +142,7 @@ def save_run(config_path: Path, record: dict) -> SaveRunResult:
             wifi_password_24 = excluded.wifi_password_24,
             wifi_password_50 = excluded.wifi_password_50,
             throughput = excluded.throughput,
+            {_ONT_REPORT_JSON_UPDATE.strip()},
             recorded_at = now()
     """
     ont_payload = {key: str(record.get(key) or "") for key in (
@@ -116,8 +153,12 @@ def save_run(config_path: Path, record: dict) -> SaveRunResult:
         "tool_number", "tool_version",
     )}
     ont_payload["run_id"] = validation_number
+    ont_payload["measurement_key"] = ONT_MEASUREMENT_KEY
+    ont_payload["local_run_id"] = local_run_id
+    ont_payload["kind"] = erp_kind
     ont_payload["verdict"] = verdict
     ont_payload["throughput"] = json.dumps(record.get("throughput") or [])
+    ont_payload["report_json"] = json.dumps(report_payload) if report_payload is not None else None
     ont_payload.setdefault("tool_number", str(record.get("tool_number") or ""))
     ont_payload.setdefault("tool_version", str(record.get("tool_version") or ""))
 
@@ -306,6 +347,7 @@ def merge_cloud_sync_into_report(report_path: Path, result: SaveRunResult, *, va
         "ont_runs": result.ont_synced,
         "lab_certification_runs": result.lab_cert_synced,
         "lab_cert_skipped": result.lab_cert_skipped,
+        "erp_report_json": result.ont_synced,
         "validation_number": validation_number,
         "synced_at_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
     }
@@ -429,9 +471,12 @@ def record_from_report(report: dict, *, station: str = "", operator: str = "") -
     run_id = str(report.get("run_id") or "")
     site = str(report.get("station") or station)
     validation_id = str(report.get("validation_number") or "").strip() or build_validation_number(site, run_id)
+    from tc_net_cert.dut.kind import infer_dut_type
+
     return {
         "validation_number": validation_id,
         "run_id": run_id,
+        "kind": infer_dut_type(dut),
         "station": str(report.get("station") or station),
         "operator": str(report.get("operator") or operator),
         "verdict": str(report.get("global_verdict") or ""),

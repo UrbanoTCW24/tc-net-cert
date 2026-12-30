@@ -2077,11 +2077,14 @@ def _store_run(report: CertificationReport, keys: dict[str, str], *, run_dir: Pa
 
     snapshot = report.model_dump(mode="json")
     validation_id = report.validation_number or cloud_validation_number(report.station, report.run_id)
+    from tc_net_cert.dut.kind import infer_dut_type
+
     outcome = save_run(
         path,
         {
             "validation_number": validation_id,
             "run_id": report.run_id,
+            "kind": infer_dut_type(report.dut),
             "station": report.station,
             "operator": report.operator,
             "verdict": report.global_verdict.value,

@@ -196,12 +196,25 @@ def _register_fallback(cursor, connection, payload: dict) -> tuple[str, str]:
     cursor.execute("select pg_advisory_xact_lock(%(id)s)", {"id": _FALLBACK_LOCK_ID})
     cursor.execute(
         """
-        select coalesce(max((regexp_match(station_code, '^LAB-(\\d+)$'))[1]::int), 0) + 1
+        select coalesce(max((regexp_match(station_code, '^LAB-([0-9]+)$'))[1]::int), 0)
         from public.lab_stations
         """
     )
     row = cursor.fetchone()
-    next_n = int(row[0] if row and row[0] else 1)
+    max_n = int(row[0] if row and row[0] else 0)
+    cursor.execute(
+        """
+        select setval(
+            'public.lab_station_number_seq',
+            greatest(%(max_n)s, (select coalesce(last_value, 1)::int from public.lab_station_number_seq), 1),
+            true
+        )
+        """,
+        {"max_n": max_n},
+    )
+    cursor.execute("select nextval('public.lab_station_number_seq')")
+    row = cursor.fetchone()
+    next_n = int(row[0] if row and row[0] else max_n + 1)
     code = f"LAB-{next_n:03d}"
     cursor.execute(
         """
