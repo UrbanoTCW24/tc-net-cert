@@ -10,6 +10,7 @@ Los scripts en `docs/supabase/` no se aplican solos al publicar el wheel. Cada e
 | LAB-005-CLOSURE | `LAB-005-operational-closure.sql` | **Aplicado (prod 2026-12-30)** | Secuencia ≥5; `TOOL-002` → `LAB-005` (MAC `…5f:c6:1c`) |
 | LAB-STATIONS-RECONCILE | `lab_stations_reconcile.sql` | Solo lectura pre-GO | Cruce `lab_tools` / `ont_runs`; **no** reservar códigos sin fingerprint real |
 | LAB-CERT-RUNS-DOC | `lab_certification_runs.sql` | Solo proyectos con contrato tc-net-cert | No usar en tabla homónima ERP |
+| FLEET-CENTRAL-001 | `fleet_central.sql` | **Pendiente GO HQ** | Cola OTA, agente HTTPS, auditoría — dashboard Vercel |
 
 ## LAB-STATIONS-001 (1.3.3) — procedimiento gobernado
 

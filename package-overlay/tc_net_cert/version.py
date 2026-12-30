@@ -1,6 +1,6 @@
 """Release identifiers recorded in every auditable run."""
 
-__version__ = "1.3.6"
+__version__ = "1.3.7"
 SCHEMA_VERSION = "1.0.0"
 CERTIFICATION_TITLE = "Ethernet Port Performance & Functional Certification"
 REFURBISHED_TITLE = "Refurbished Equipment Ethernet Validation"

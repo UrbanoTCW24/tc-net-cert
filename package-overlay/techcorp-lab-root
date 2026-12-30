@@ -180,6 +180,9 @@ PY
   fleet-register)
     exec "${PYTHON}" -m tc_net_cert.fleet.agent_register
     ;;
+  fleet-central-poll)
+    exec "${PYTHON}" -m tc_net_cert.fleet.central_poll
+    ;;
   *)
     die "comando no permitido"
     ;;

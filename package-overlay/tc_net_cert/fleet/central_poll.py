@@ -1,0 +1,84 @@
+"""Ciclo agente: enrolar, heartbeat, ejecutar cola central."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+from tc_net_cert.fleet.agent_register import register_fleet_agent
+from tc_net_cert.fleet.central_client import central_url, complete_command, enroll, heartbeat, poll_commands
+
+
+def _post_check() -> dict:
+    script = Path("/opt/tc-net-cert/scripts/fleet-post-check.sh")
+    if not script.is_file():
+        return {}
+    proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=120)
+    for line in reversed(proc.stdout.splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                return json.loads(line)
+            except json.JSONDecodeError:
+                continue
+    return {}
+
+
+def run_once() -> dict:
+    summary: dict = {"ok": True, "steps": []}
+    reg = register_fleet_agent()
+    summary["steps"].append({"register": reg})
+    if not reg.get("ok"):
+        summary["ok"] = False
+
+    report = _post_check()
+    if not report and reg.get("ok"):
+        report = {
+            "station_code": reg.get("station_code"),
+            "app_version": reg.get("ota_offer_version") or "",
+        }
+
+    if central_url():
+        en = enroll(report)
+        summary["steps"].append({"enroll": en})
+        hb = heartbeat(report)
+        summary["steps"].append({"heartbeat": hb})
+        polled = poll_commands()
+        summary["steps"].append({"poll": polled})
+        commands = polled.get("commands") or []
+        for cmd in commands:
+            cmd_id = str(cmd.get("id") or "")
+            kind = str(cmd.get("kind") or "")
+            payload = cmd.get("payload") or {}
+            if kind == "ota_update":
+                from tc_net_cert.fleet.idle_guard import station_idle_for_ota
+
+                idle, reason = station_idle_for_ota()
+                if not idle:
+                    complete_command(
+                        cmd_id,
+                        ok=False,
+                        result={"deferred": True},
+                        error=reason,
+                    )
+                    continue
+            from tc_net_cert.fleet.command_executor import execute_command
+
+            ok, result, err = execute_command(kind, payload)
+            complete_command(cmd_id, ok=ok, result=result, error=err)
+            summary["steps"].append({"executed": cmd_id, "kind": kind, "ok": ok})
+    else:
+        summary["steps"].append({"central": "omitido (sin fleet_central_url)"})
+
+    return summary
+
+
+def main() -> None:
+    out = run_once()
+    print(json.dumps(out, ensure_ascii=False))
+    raise SystemExit(0 if out.get("ok") else 1)
+
+
+if __name__ == "__main__":
+    main()

@@ -37,11 +37,18 @@ else
     install -m 644 "${SERVICE_SRC}" /etc/systemd/system/tc-net-cert-fleet-agent.service
 fi
 
+TIMER_SRC="${SCRIPT_DIR}/tc-net-cert-fleet-agent.timer"
+if [[ ! -f "${TIMER_SRC}" && -n "${PYTHON_SITE}" ]]; then
+    TIMER_SRC="${PYTHON_SITE}/tc_net_cert/ota/tc-net-cert-fleet-agent.timer"
+fi
+[[ -f "${TIMER_SRC}" ]] && install -m 644 "${TIMER_SRC}" /etc/systemd/system/tc-net-cert-fleet-agent.timer
+
 if [[ -x /usr/local/sbin/techcorp-lab-root ]]; then
     systemctl daemon-reload
-    systemctl enable tc-net-cert-fleet-agent.service
+    systemctl enable tc-net-cert-fleet-agent.timer
+    systemctl start tc-net-cert-fleet-agent.timer || true
     systemctl start tc-net-cert-fleet-agent.service || true
-    log "Servicio tc-net-cert-fleet-agent habilitado."
+    log "Timer fleet central (poll cada 2 min) habilitado."
 else
     log "AVISO: techcorp-lab-root ausente; habilite el servicio tras instalar el wheel."
 fi
