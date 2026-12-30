@@ -20,6 +20,8 @@ FILES=(
   web/server.py
   web/station_remap.py
   fleet/command_executor.py
+  fleet/central_poll.py
+  fleet/central_client.py
   web/templates/dashboard.html
 )
 
