@@ -26,6 +26,10 @@ En `supabase.env` de la estación piloto (modo 600):
 
 ```ini
 release_manifest_url=https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/release/fleet-manifest.pilot-1.3.3.json
+
+Si GitHub raw aún sirve SHA viejo (caché), fijar temporalmente el commit del fix OTA:
+
+`release_manifest_url=https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/f7d91f6/release/fleet-manifest.pilot-1.3.3.json`
 ```
 
 Usar el **draft/pre-release** de GitHub en `url` del manifiesto cuando el wheel aún no esté en release publicado (solo piloto).
