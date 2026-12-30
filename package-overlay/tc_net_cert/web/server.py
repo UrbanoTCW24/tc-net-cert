@@ -313,6 +313,17 @@ def _handler(
                 )
                 self._json(200 if result.get("ok") else 409, result)
                 return
+            if path == "/api/ports/inventory":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                from tc_net_cert.config.station_ports import build_port_inventory
+                from tc_net_cert.core.executor import SystemExecutor
+
+                config, _ports = self._station_view()
+                inventory = build_port_inventory(SystemExecutor(), config)
+                self._json(200, {"ok": True, "inventory": inventory})
+                return
             if path == "/api/profiles/status":
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
@@ -622,7 +633,53 @@ def _handler(
                 from tc_net_cert.web.privilege import run_helper
 
                 bench = str(body.get("bench_id") or body.get("bench") or "").strip().upper()
+                swap = bool(body.get("swap"))
                 try:
+                    if swap:
+                        import subprocess
+
+                        from tc_net_cert.config.station_ports import build_port_inventory
+                        from tc_net_cert.core.executor import SystemExecutor
+                        from pathlib import Path as _Path
+
+                        swap_script = _Path("/opt/tc-net-cert/scripts/configure-8lan.py")
+                        if not swap_script.is_file():
+                            self._json(
+                                409,
+                                {
+                                    "ok": False,
+                                    "error": "Falta configure-8lan.py en /opt/tc-net-cert/scripts/",
+                                },
+                            )
+                            return
+                        result = subprocess.run(
+                            [
+                                "/opt/tc-net-cert/venv/bin/python3",
+                                str(swap_script),
+                                "--config",
+                                str(console.config_path),
+                                "--swap",
+                            ],
+                            capture_output=True,
+                            text=True,
+                            timeout=120,
+                            check=False,
+                        )
+                        lines = (result.stdout or result.stderr or "").strip().splitlines()
+                        ok = result.returncode == 0
+                        config, _p = load_config(console.config_path)
+                        inventory = build_port_inventory(SystemExecutor(), config)
+                        self._json(
+                            200 if ok else 409,
+                            {
+                                "ok": ok,
+                                "messages": lines,
+                                "inventory": inventory,
+                                "error": "" if ok else (lines[-1] if lines else "No se pudo intercambiar bancos."),
+                                **_status_payload(root, console, monitor, ports),
+                            },
+                        )
+                        return
                     if bench in {"A", "B"}:
                         result = run_helper("ports-remap-bench", bench, str(console.config_path))
                     else:
@@ -632,11 +689,17 @@ def _handler(
                     return
                 lines = (result.stdout or result.stderr or "").strip().splitlines()
                 ok = result.returncode == 0
+                from tc_net_cert.config.station_ports import build_port_inventory
+                from tc_net_cert.core.executor import SystemExecutor
+
+                config, _ports2 = self._station_view()
+                inventory = build_port_inventory(SystemExecutor(), config)
                 self._json(
                     200 if ok else 409,
                     {
                         "ok": ok,
                         "messages": lines,
+                        "inventory": inventory,
                         "error": "" if ok else (lines[-1] if lines else "No se pudo remapear LAN."),
                         **_status_payload(root, console, monitor, ports),
                     },

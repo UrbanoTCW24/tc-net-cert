@@ -69,6 +69,9 @@ def swap_banks(config_path: Path, *, dry_run: bool = False) -> int:
 
 
 def configure_eight(config_path: Path, *, auto_yes: bool) -> int:
+    import os
+
+    os.environ.setdefault("TC_NET_CERT_LAYOUT", "8lan")
     from tc_net_cert.config.station_ports import plan_and_apply_ports
 
     outcome = plan_and_apply_ports(config_path, auto_confirm=auto_yes)

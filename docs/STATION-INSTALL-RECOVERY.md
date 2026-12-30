@@ -1,7 +1,9 @@
 # TC-NET-CERT — Instalación y recuperación oficial (estaciones)
 
 Kit oficial en GitHub: `provision/`, `scripts/`, plantillas `provision/config_*lan.yaml.example`.  
-Versión **1.3.3** (`release/1.3.3` hasta cierre piloto; **main** conserva manifiesto flota anterior hasta `TC_NET_CERT_RELEASE_1_3_3_PRODUCTION_READY`).
+Versión **1.3.4** hotfix LAN (no reemplaza `v1.3.3` en GitHub). Rama `release/1.3.3`; **main** conserva manifiesto flota hasta cierre piloto.
+
+Si solo banco A quedó configurado en PC 8 LAN: ver **`docs/RELEASE-1.3.4.md`** y **Remapear LAN1–LAN8** con `TC_NET_CERT_LAYOUT=8lan`.
 
 ## Qué se preserva (repair / OTA)
 

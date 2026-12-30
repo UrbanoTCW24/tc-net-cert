@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import socket
 import sys
@@ -21,7 +22,12 @@ from tc_net_cert.config.loader import (
 )
 from tc_net_cert.core.executor import SystemExecutor
 from tc_net_cert.core.models import AppConfig, InterfaceRecord
-from tc_net_cert.network.discovery import candidates, discover_interfaces, index_by_mac
+from tc_net_cert.network.discovery import (
+    candidates,
+    discover_interfaces,
+    index_by_mac,
+    sort_deterministic,
+)
 from tc_net_cert.network.management import detect_management, mark_protected, pin_management_mac
 
 
@@ -32,6 +38,7 @@ class PortLayoutResult:
     backup: Path | None = None
     messages: list[str] = field(default_factory=list)
     exit_code: int = 0
+    inventory: dict = field(default_factory=dict)
 
 
 def backup_config(path: Path) -> Path | None:
@@ -54,15 +61,117 @@ def _mark_lab_interfaces(
     return pin_management_mac(marked, management_mac)
 
 
+def resolve_layout_target(*, visible_count: int, configured_count: int = 0) -> int:
+    layout = os.environ.get("TC_NET_CERT_LAYOUT", "auto").strip().lower()
+    if layout == "8lan":
+        if visible_count >= 8:
+            return 8
+        if visible_count >= 4:
+            return 4
+        return max(visible_count, 0)
+    if layout == "4lan":
+        return min(4, visible_count) if visible_count else 4
+    if visible_count >= 8:
+        return 8
+    if visible_count >= 4:
+        return 4
+    return visible_count
+
+
+def _layout_satisfied(config: AppConfig, target: int, by_mac: dict[str, InterfaceRecord]) -> bool:
+    if target <= 0:
+        return False
+    for index in range(1, target + 1):
+        name = f"LAN{index}"
+        port = config.ports.get(name)
+        if port is None:
+            return False
+        try:
+            mac = normalize_mac(port.mac)
+        except Exception:
+            return False
+        record = by_mac.get(mac)
+        if record is None or record.excluded or record.protected:
+            return False
+    return True
+
+
+def _recover_lab_namespaces(executor: SystemExecutor, config_path: Path) -> list[str]:
+    from tc_net_cert.orchestration.bench_recover import recover_bench
+
+    lines: list[str] = []
+    for bench_id in ("A", "B"):
+        lines.extend(recover_bench(executor, bench_id, config_path=config_path))
+    return lines
+
+
+def build_port_inventory(
+    executor: SystemExecutor,
+    config: AppConfig,
+    *,
+    marked: list[InterfaceRecord] | None = None,
+    by_mac: dict[str, InterfaceRecord] | None = None,
+) -> dict:
+    if marked is None:
+        marked = _mark_lab_interfaces(
+            executor,
+            discover_interfaces(executor),
+            management_mac=config.management_mac,
+        )
+    if by_mac is None:
+        try:
+            by_mac = index_by_mac(marked)
+        except RuntimeError:
+            by_mac = {}
+    usable = sort_deterministic(candidates(marked))
+    target = resolve_layout_target(visible_count=len(usable), configured_count=len(config.ports))
+
+    def _iface_row(record: InterfaceRecord) -> dict:
+        return {
+            "kernel": record.name,
+            "mac": record.mac,
+            "pci": record.pci_address,
+            "operstate": record.operstate,
+            "excluded": record.excluded,
+            "exclusion_reason": record.exclusion_reason or "",
+            "protected": record.protected,
+            "protection_reasons": list(record.protection_reasons),
+        }
+
+    assigned: dict[str, dict] = {}
+    for name, port in config.ports.items():
+        kernel = ""
+        try:
+            rec = by_mac.get(normalize_mac(port.mac))
+            kernel = rec.name if rec else ""
+        except Exception:
+            kernel = ""
+        assigned[name] = {"mac": port.mac, "kernel": kernel}
+
+    missing = [f"LAN{i}" for i in range(1, target + 1) if f"LAN{i}" not in config.ports]
+    return {
+        "layout": os.environ.get("TC_NET_CERT_LAYOUT", "auto"),
+        "layout_target": target,
+        "usable_count": len(usable),
+        "configured_ports": len(config.ports),
+        "missing_logical_ports": missing,
+        "detected": [_iface_row(r) for r in marked],
+        "usable": [_iface_row(r) for r in usable],
+        "assigned": assigned,
+    }
+
+
 def _certification_candidates(
     executor: SystemExecutor,
     *,
     limit: int = 8,
     management_mac: str = "",
+    marked: list[InterfaceRecord] | None = None,
 ) -> list[InterfaceRecord]:
-    found = discover_interfaces(executor)
-    marked = _mark_lab_interfaces(executor, found, management_mac=management_mac)
-    usable = candidates(marked)
+    if marked is None:
+        found = discover_interfaces(executor)
+        marked = _mark_lab_interfaces(executor, found, management_mac=management_mac)
+    usable = sort_deterministic(candidates(marked))
     return usable[:limit]
 
 
@@ -144,6 +253,53 @@ def _apply_port_layout(
         document["station"] = (station or socket.gethostname() or "LAB")[:32]
 
 
+def _merge_port_layout(
+    document: dict,
+    *,
+    config: AppConfig,
+    pool: list[InterfaceRecord],
+    target: int,
+) -> None:
+    """Keep valid LAN assignments; fill LAN1..LAN{target} from pool in order."""
+    port_names = [f"LAN{index}" for index in range(1, target + 1)]
+    used: set[str] = set()
+    ports_doc: dict[str, dict[str, str]] = {}
+    for name in port_names:
+        port = config.ports.get(name)
+        if port is None:
+            continue
+        try:
+            mac = normalize_mac(port.mac)
+        except Exception:
+            continue
+        if mac and mac not in used:
+            ports_doc[name] = {"mac": mac}
+            used.add(mac)
+    for name in port_names:
+        if name in ports_doc:
+            continue
+        while pool:
+            record = pool.pop(0)
+            try:
+                mac = normalize_mac(record.mac)
+            except Exception:
+                continue
+            if not mac or mac in used:
+                continue
+            ports_doc[name] = {"mac": mac}
+            used.add(mac)
+            break
+    ordered = [name for name in port_names if name in ports_doc]
+    document["ports"] = {name: ports_doc[name] for name in ordered}
+    document["simultaneous_pairs"] = [list(pair) for pair in default_simultaneous_pairs(ordered)]
+    document["require_profile_port_count"] = len(ordered) >= 4 and len(ordered) < 8
+    if len(ordered) >= 8:
+        document.setdefault("benches", {})
+        if isinstance(document["benches"], dict):
+            document["benches"]["A"] = {"label": "Banco A", "ports": ordered[:4]}
+            document["benches"]["B"] = {"label": "Banco B", "ports": ordered[4:8]}
+
+
 def plan_and_apply_ports(
     config_path: Path,
     *,
@@ -167,18 +323,26 @@ def plan_and_apply_ports(
         result.exit_code = 2 if not auto_confirm else 3
         return result
 
-    visible = _certification_candidates(executor, management_mac=config.management_mac)
+    visible = _certification_candidates(executor, management_mac=config.management_mac, marked=marked)
     first_time = not config.ports
     issues = _configured_port_issues(config, by_mac) if config.ports else []
+    target = resolve_layout_target(visible_count=len(visible), configured_count=len(config.ports))
+    result.inventory = build_port_inventory(executor, config, marked=marked, by_mac=by_mac)
+    result.messages.append(
+        f"Layout objetivo: {target} LAN "
+        f"(TC_NET_CERT_LAYOUT={os.environ.get('TC_NET_CERT_LAYOUT', 'auto')}; "
+        f"detectadas {len(visible)} NIC de prueba)."
+    )
 
-    if config.ports and not issues:
+    satisfied = config.ports and not issues and _layout_satisfied(config, target, by_mac)
+    if satisfied:
         document = config_to_document(config)
         document["simultaneous_pairs"] = [list(pair) for pair in default_simultaneous_pairs(list(config.ports.keys()))]
         if len(config.ports) < 4:
             document["require_profile_port_count"] = False
         save_config(parse_config(document), config_path)
         result.kept = True
-        result.messages.append("Puertos conservados: todas las MAC configuradas existen y son aptas.")
+        result.messages.append("Puertos conservados: asignación completa para el layout objetivo.")
         for logical, port in config.ports.items():
             record = by_mac[normalize_mac(port.mac)]
             result.messages.append(f"  {logical}  {port.mac}  {record.name}")
@@ -190,6 +354,11 @@ def plan_and_apply_ports(
             )
         return result
 
+    recover_lines = _recover_lab_namespaces(executor, config_path)
+    if recover_lines:
+        result.messages.append("Namespaces de laboratorio:")
+        result.messages.extend(f"  {line}" for line in recover_lines)
+
     if not visible:
         result.messages.append("No hay Ethernet apta para certificación (gestión/Wi‑Fi/virtual excluidas).")
         result.messages.append(_interface_table(marked))
@@ -199,10 +368,19 @@ def plan_and_apply_ports(
     if first_time:
         result.messages.append("Primera asignación de puertos en esta PC.")
     else:
-        result.messages.append("Se reasignarán los puertos de prueba en esta PC.")
+        if target >= 8 and len(config.ports) < 8:
+            result.messages.append(
+                f"Ampliación a 8 LAN: faltan {target - len(config.ports)} puerto(s) lógico(s)."
+            )
+        else:
+            result.messages.append("Se reasignarán o completarán los puertos de prueba en esta PC.")
         if issues:
             result.messages.append("Motivo:")
             result.messages.extend(f"  - {item}" for item in issues)
+        elif target > len(config.ports):
+            result.messages.append(
+                f"Motivo: layout {target} LAN con solo {len(config.ports)} puerto(s) configurado(s)."
+            )
     result.messages.append(_interface_table(visible))
     if len(visible) < 4:
         result.messages.append(
@@ -223,7 +401,26 @@ def plan_and_apply_ports(
         result.messages.append(f"Respaldo: {backup}")
 
     document = config_to_document(config)
-    _apply_port_layout(document, visible, operator=operator, station=station)
+    sorted_visible = sort_deterministic(visible)
+    if config.ports and not issues and target > len(config.ports):
+        kept_macs = {
+            normalize_mac(port.mac)
+            for port in config.ports.values()
+            if str(port.mac or "").strip()
+        }
+        pool = [r for r in sorted_visible if normalize_mac(r.mac) not in kept_macs]
+        _merge_port_layout(document, config=config, pool=pool, target=target)
+    elif config.ports and issues:
+        pool = list(sorted_visible)
+        _merge_port_layout(document, config=config, pool=pool, target=min(target, len(sorted_visible)))
+    else:
+        _apply_port_layout(document, sorted_visible[:target], operator=operator, station=station)
+    if target >= 8 and len(document.get("ports") or {}) < 8:
+        result.messages.append(
+            f"AVISO: solo se asignaron {len(document.get('ports') or {})} de 8 LAN. "
+            "Conecta o detecta más Ethernet de prueba y vuelve a remapear."
+        )
+        result.exit_code = 1 if len(document.get("ports") or {}) < 4 else result.exit_code
     save_config(parse_config(document), config_path)
     result.changed = True
     result.messages.append("Tarjetas asignadas:")
@@ -254,6 +451,7 @@ def plan_and_apply_ports(
                     by_mac=by_mac,
                 )
             )
+    result.inventory = build_port_inventory(executor, parse_config(document), marked=marked, by_mac=by_mac)
     return result
 
 
@@ -293,8 +491,18 @@ def plan_and_apply_bench_ports(
         result.messages.append(f"Ambigüedad de red: {exc}")
         result.exit_code = 2
         return result
-    visible = _certification_candidates(executor, management_mac=config.management_mac)
+    result.inventory = build_port_inventory(executor, config, marked=marked, by_mac=by_mac)
+    recover_lines = _recover_lab_namespaces(executor, config_path)
+    if recover_lines:
+        result.messages.append("Namespaces de laboratorio:")
+        result.messages.extend(f"  {line}" for line in recover_lines)
+    visible = _certification_candidates(executor, management_mac=config.management_mac, marked=marked)
     visible_macs = {normalize_mac(record.mac) for record in visible}
+    if bench_id == "B" and len(visible) < 8:
+        result.messages.append(
+            f"AVISO: {len(visible)} NIC de prueba (se necesitan 8 para LAN5–LAN8). "
+            "Pulse «Remapear LAN1–LAN8» o configure-8lan.py --yes."
+        )
 
     def mac_ok(mac: str) -> bool:
         try:
@@ -335,21 +543,27 @@ def plan_and_apply_bench_ports(
             return False
         return True
 
-    pool = [record for record in visible if usable(record)]
+    pool = sort_deterministic([record for record in visible if usable(record)])
     for name in target_names:
         if name in ports_doc:
             continue
-        if not pool:
+        assigned = False
+        while pool:
+            record = pool.pop(0)
+            normalized = normalize_mac(record.mac)
+            if normalized in used:
+                continue
+            ports_doc[name] = {"mac": normalized}
+            used.add(normalized)
+            assigned = True
+            break
+        if not assigned:
             result.messages.append(
-                f"Banco {bench_id}: faltan adaptadores Ethernet. "
-                f"Conecta cables al hub y vuelve a remapear ({name} sin NIC)."
+                f"Banco {bench_id}: faltan adaptadores Ethernet ({name} sin NIC en el pool)."
             )
+            result.messages.append(_interface_table(visible))
             result.exit_code = 1
             return result
-        record = pool.pop(0)
-        normalized = normalize_mac(record.mac)
-        ports_doc[name] = {"mac": normalized}
-        used.add(normalized)
 
     if not auto_confirm and config.ports:
         result.messages.append(f"Confirma con --yes para remapear banco {bench_id}.")
@@ -459,7 +673,15 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="Remap only LAN1–4 (A) or LAN5–8 (B), keeping the other bank when possible.",
     )
+    parser.add_argument(
+        "--layout",
+        choices=("auto", "4lan", "8lan"),
+        default="",
+        help="Objetivo de puertos (también env TC_NET_CERT_LAYOUT).",
+    )
     args = parser.parse_args(argv)
+    if args.layout:
+        os.environ["TC_NET_CERT_LAYOUT"] = args.layout
     if args.bench:
         outcome = plan_and_apply_bench_ports(
             args.config,

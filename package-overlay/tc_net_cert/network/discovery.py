@@ -112,6 +112,20 @@ def _exclusion_reason(record: InterfaceRecord) -> str:
     return ""
 
 
+def parse_ip_link_json(payload: str) -> dict[str, dict]:
+    data = json.loads(payload or "[]")
+    merged: dict[str, dict] = {}
+    if not isinstance(data, list):
+        return merged
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("ifname") or "")
+        if name:
+            merged[name] = item
+    return merged
+
+
 def parse_ip_addr_json(payload: str) -> list[InterfaceRecord]:
     data = json.loads(payload or "[]")
     records: list[InterfaceRecord] = []
@@ -135,12 +149,49 @@ def parse_ip_addr_json(payload: str) -> list[InterfaceRecord]:
     return records
 
 
+def _pci_address(nic_sysfs: Path) -> str:
+    device = nic_sysfs / "device"
+    try:
+        if device.exists():
+            return device.resolve().name
+    except OSError:
+        return ""
+    return ""
+
+
 def discover_interfaces(executor: Executor, sysfs_root: Path | None = None) -> list[InterfaceRecord]:
-    result = executor.run(["ip", "-j", "addr"], timeout=15)
-    if not result.ok:
-        raise RuntimeError(result.stderr.strip() or "ip -j addr failed")
-    records = parse_ip_addr_json(result.stdout)
+    link_result = executor.run(["ip", "-j", "link"], timeout=15)
+    addr_result = executor.run(["ip", "-j", "addr"], timeout=15)
+    if not link_result.ok:
+        raise RuntimeError(link_result.stderr.strip() or "ip -j link failed")
+    if not addr_result.ok:
+        raise RuntimeError(addr_result.stderr.strip() or "ip -j addr failed")
+    links = parse_ip_link_json(link_result.stdout)
+    records = parse_ip_addr_json(addr_result.stdout)
     root = sysfs_root or Path("/sys/class/net")
+    # Links without addr (sin cable / sin IP) still appear in ip -j link.
+    seen = {record.name for record in records}
+    for name, item in links.items():
+        if name in seen:
+            continue
+        mac = _normalize_link_mac(str(item.get("address") or ""))
+        if not mac or mac == "00:00:00:00:00:00":
+            addr_file = root / name / "address"
+            try:
+                if addr_file.is_file():
+                    mac = _normalize_link_mac(addr_file.read_text(encoding="utf-8"))
+            except OSError:
+                pass
+        records.append(
+            InterfaceRecord(
+                name=name,
+                mac=mac,
+                operstate=str(item.get("operstate") or ""),
+                link_type=str(item.get("link_type") or item.get("linkinfo", {}).get("info_kind") or ""),
+                master=str(item.get("master") or ""),
+                addresses=[],
+            )
+        )
     enriched: list[InterfaceRecord] = []
     for record in records:
         record.is_wireless = (root / record.name / "wireless").exists() or (
@@ -156,12 +207,24 @@ def discover_interfaces(executor: Executor, sysfs_root: Path | None = None) -> l
             driver = _ethtool_driver(executor, record.name)
             if driver:
                 record.driver = driver
+        record.pci_address = _pci_address(root / record.name)
         enriched.append(classify_interface(record))
     return enriched
 
 
 def candidates(records: list[InterfaceRecord]) -> list[InterfaceRecord]:
     return [item for item in records if not item.excluded and not item.protected]
+
+
+def sort_deterministic(records: list[InterfaceRecord]) -> list[InterfaceRecord]:
+    """Stable lab port order: PCI bus/device/function, then MAC (not kernel name)."""
+
+    def _key(item: InterfaceRecord) -> tuple[str, str, str]:
+        pci = (item.pci_address or "zzzz:zz:zz.z").lower()
+        mac = (item.mac or "").lower()
+        return (pci, mac, item.name.lower())
+
+    return sorted(records, key=_key)
 
 
 def index_by_mac(records: list[InterfaceRecord]) -> dict[str, InterfaceRecord]:

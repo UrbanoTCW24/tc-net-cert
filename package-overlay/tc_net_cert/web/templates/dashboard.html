@@ -3489,6 +3489,17 @@
       setPortalFeedback(payload.ok ? (payload.messages || []).join(" ") : (payload.error || "No se pudo reiniciar."));
     }
 
+    function formatPortInventory(inv) {
+      if (!inv || typeof inv !== "object") return "";
+      const bits = [];
+      if (inv.layout_target) bits.push("Objetivo " + inv.layout_target + " LAN");
+      if (typeof inv.usable_count === "number") bits.push(inv.usable_count + " NIC de prueba");
+      if (inv.missing_logical_ports && inv.missing_logical_ports.length) {
+        bits.push("Faltan " + inv.missing_logical_ports.join(", "));
+      }
+      return bits.join(" · ");
+    }
+
     async function remapLan(benchId) {
       const label = benchId ? "banco " + benchId + " (LAN" + (benchId === "B" ? "5–LAN8" : "1–LAN4") + ")" : "LAN1–LAN8";
       if (!confirm("¿Reconfigurar " + label + "? Asigna adaptadores, limpia namespaces y renueva DHCP. La NIC de gestión no se toca.")) return;
@@ -3499,8 +3510,14 @@
         body: JSON.stringify({token, bench_id: benchId || ""})
       });
       const payload = await response.json();
-      setPortalFeedback(payload.ok ? (payload.messages || []).slice(-4).join(" ") : (payload.error || "Remapeo falló."));
-      if (payload.ok) location.reload();
+      const invLine = formatPortInventory(payload.inventory);
+      const tail = (payload.messages || []).slice(-8).join(" ");
+      if (payload.ok) {
+        setPortalFeedback([invLine, tail].filter(Boolean).join(" — "));
+        location.reload();
+      } else {
+        setPortalFeedback([payload.error || "Remapeo falló", invLine, tail].filter(Boolean).join(" — "));
+      }
     }
 
     loadBenchCredentialsFromStorage();

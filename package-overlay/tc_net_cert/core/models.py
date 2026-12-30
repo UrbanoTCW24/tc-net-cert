@@ -229,6 +229,7 @@ class AppConfig(BaseModel):
 class InterfaceRecord(BaseModel):
     name: str
     mac: str
+    pci_address: str = ""
     operstate: str = ""
     link_type: str = ""
     driver: str = ""

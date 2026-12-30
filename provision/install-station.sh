@@ -140,6 +140,17 @@ else
 fi
 apply_station_id "${CONFIG_DST}"
 
+if [[ -f "${CONFIG_DST}" ]]; then
+    log "Asignación automática de LAN (${chosen}) — conserva MACs ya válidas…"
+    export TC_NET_CERT_LAYOUT="${chosen}"
+    if TC_NET_CERT_LAYOUT="${chosen}" "${VENV}/bin/python3" -m tc_net_cert.config.station_ports \
+        --config "${CONFIG_DST}" --yes --layout "${chosen}" 2>&1 | while read -r line; do log "  ${line}"; done; then
+        log "Puertos LAN listos (ver ${CONFIG_DST})."
+    else
+        log "Asignación automática incompleta; complete MACs o ejecute configure-8lan.py --yes"
+    fi
+fi
+
 ROOT_CFG="/root/.config/tc-net-cert"
 mkdir -p "${ROOT_CFG}"
 chmod 700 "${ROOT_CFG}"
