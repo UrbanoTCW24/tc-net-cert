@@ -1,0 +1,17 @@
+---
+description: Instalar o enrolar estaciones LAB en Fleet Central (un comando)
+globs:
+alwaysApply: false
+---
+
+# Fleet Central — instalación en estaciones
+
+Cuando el usuario pida instalar Fleet, enrolar una LAB, bootstrap remoto OTA, o repetir el flujo de LAB-005 en otra estación:
+
+1. **HQ (Cursor):** ejecutar `fleet-central/scripts/station-install.ps1` (opción `-CopyToClipboard` o `-StationHost`).
+2. **Pins:** `release/fleet-central-bootstrap.json` (no hardcodear URLs/commits en chat salvo lectura de ese archivo).
+3. **Estación:** comando canónico = `scripts/install-fleet-station.sh` vía curl (documentado en `docs/CURSOR-FLEET-STATION-INSTALL.md`).
+4. **No** pedir clave admin en la estación; la clave va solo en el dashboard HQ (`fleet-central/.secrets/CREDENTIALS-VAULT.local`).
+5. Tras PASS en estación, validar inventario en Vercel; OTA/Diag desde dashboard.
+
+Ver también: `docs/FLEET-CENTRAL-ENROLL.md`.

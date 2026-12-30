@@ -18,7 +18,16 @@ Rotación / re-sync Vercel: `python fleet-central/scripts/configure-vercel-produ
 
 ## Estaciones legacy 1.3.1 – 1.3.6 (un comando)
 
-Compatible con **LAB-005**, **LAB-002**, etc. El instalador es **idempotente** y solo declara PASS si `enroll` + `heartbeat` responden OK.
+**Instalador canónico** (lee pins en `release/fleet-central-bootstrap.json`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/install-fleet-station.sh | \
+  sudo bash
+```
+
+Desde **Cursor / HQ**: `fleet-central/scripts/station-install.ps1` → ver `docs/CURSOR-FLEET-STATION-INSTALL.md`.
+
+Enrolamiento directo (mismo resultado interno):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/enroll-fleet-central.sh | \

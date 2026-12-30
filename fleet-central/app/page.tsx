@@ -19,10 +19,12 @@ export default function FleetDashboard() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const headers = useCallback(() => ({ "x-fleet-admin-key": adminKey }), [adminKey]);
+  const keyTrimmed = adminKey.trim();
+
+  const headers = useCallback(() => ({ "x-fleet-admin-key": keyTrimmed }), [keyTrimmed]);
 
   const refresh = useCallback(async () => {
-    if (!adminKey) return;
+    if (!keyTrimmed) return;
     setLoading(true);
     const res = await fetch("/api/admin/stations", { headers: headers() });
     const data = await res.json();
@@ -33,11 +35,11 @@ export default function FleetDashboard() {
     }
     setStations(data.stations || []);
     setMessage(`Actualizado: ${new Date().toLocaleTimeString()}`);
-  }, [adminKey, headers]);
+  }, [keyTrimmed, headers]);
 
   useEffect(() => {
     const saved = sessionStorage.getItem("fleet_admin_key");
-    if (saved) setAdminKey(saved);
+    if (saved) setAdminKey(saved.trim());
   }, []);
 
   const enqueue = async (codes: string[], kind: string, payload: Record<string, string> = {}) => {
@@ -72,20 +74,21 @@ export default function FleetDashboard() {
           type="password"
           value={adminKey}
           onChange={(e) => {
-            setAdminKey(e.target.value);
-            sessionStorage.setItem("fleet_admin_key", e.target.value);
+            const v = e.target.value;
+            setAdminKey(v);
+            sessionStorage.setItem("fleet_admin_key", v.trim());
           }}
           style={{ display: "block", width: "100%", marginTop: 4, padding: 8 }}
         />
       </label>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        <button type="button" onClick={refresh} disabled={!adminKey || loading}>
+        <button type="button" onClick={refresh} disabled={!keyTrimmed || loading}>
           Actualizar inventario
         </button>
         <button
           type="button"
-          disabled={!adminKey}
+          disabled={!keyTrimmed}
           onClick={() => enqueueOta(stations.map((s) => s.station_code))}
         >
           OTA masiva (manifiesto piloto)
@@ -118,15 +121,15 @@ export default function FleetDashboard() {
                 {s.bench_layout}/{s.port_count}
               </td>
               <td style={{ display: "flex", gap: 4 }}>
-                <button type="button" disabled={!adminKey} onClick={() => enqueueOta([s.station_code])}>
+                <button type="button" disabled={!keyTrimmed} onClick={() => enqueueOta([s.station_code])}>
                   OTA
                 </button>
-                <button type="button" disabled={!adminKey} onClick={() => enqueue([s.station_code], "diagnostics")}>
+                <button type="button" disabled={!keyTrimmed} onClick={() => enqueue([s.station_code], "diagnostics")}>
                   Diag
                 </button>
                 <button
                   type="button"
-                  disabled={!adminKey}
+                  disabled={!keyTrimmed}
                   onClick={() => enqueue([s.station_code], "lan_autoconfig", { layout: "8lan" })}
                 >
                   8 LAN
