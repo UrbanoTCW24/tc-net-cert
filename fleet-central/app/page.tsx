@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Station = {
   station_code: string;
@@ -32,55 +32,144 @@ type AuditRow = {
   station_code: string;
 };
 
-const styles = {
-  page: {
-    fontFamily: "'Segoe UI', system-ui, sans-serif",
-    margin: "0 auto",
-    maxWidth: 1100,
-    padding: "1.5rem 1rem 3rem",
-    background: "#0f1419",
-    color: "#e8eaed",
-    minHeight: "100vh",
-  } as const,
-  header: {
-    borderBottom: "2px solid #1e88e5",
-    paddingBottom: "1rem",
-    marginBottom: "1.25rem",
-  } as const,
-  title: { margin: 0, fontSize: "1.75rem", color: "#fff" } as const,
-  subtitle: { margin: "0.35rem 0 0", color: "#9aa0a6", fontSize: "0.95rem" } as const,
-  card: {
-    background: "#1a2332",
-    borderRadius: 8,
-    padding: "1rem",
-    marginBottom: "1rem",
-    border: "1px solid #2a3544",
-  } as const,
-  input: {
-    width: "100%",
-    marginTop: 6,
-    padding: 10,
-    borderRadius: 6,
-    border: "1px solid #3c4a5c",
-    background: "#0f1419",
-    color: "#fff",
-  } as const,
-  btn: {
-    padding: "8px 14px",
-    borderRadius: 6,
-    border: "none",
-    cursor: "pointer",
-    fontWeight: 600,
-    fontSize: "0.9rem",
-  } as const,
-  btnPrimary: { background: "#1e88e5", color: "#fff" } as const,
-  btnDanger: { background: "#c62828", color: "#fff" } as const,
-  btnGhost: { background: "#2a3544", color: "#e8eaed" } as const,
-  online: { color: "#4caf50", fontWeight: 700 } as const,
-  offline: { color: "#ef5350", fontWeight: 700 } as const,
-  table: { width: "100%", borderCollapse: "collapse" as const, fontSize: "0.9rem" },
-  th: { textAlign: "left" as const, padding: "8px 6px", borderBottom: "1px solid #3c4a5c", color: "#9aa0a6" },
-  td: { padding: "10px 6px", borderBottom: "1px solid #2a3544", verticalAlign: "middle" as const },
+const REFRESH_MS = 2 * 60 * 1000;
+const CMD_PAGE_SIZE = 12;
+const AUDIT_PAGE_SIZE = 10;
+
+const C = {
+  bg: "#f0f4f8",
+  surface: "#ffffff",
+  border: "#e2e8f0",
+  text: "#0f172a",
+  muted: "#64748b",
+  primary: "#1565c0",
+  primarySoft: "#e3f2fd",
+  success: "#2e7d32",
+  successBg: "#e8f5e9",
+  danger: "#c62828",
+  dangerBg: "#ffebee",
+  warning: "#ed6c02",
+  warningBg: "#fff3e0",
+  shadow: "0 1px 3px rgba(15,23,42,0.08), 0 4px 12px rgba(15,23,42,0.04)",
+};
+
+function IconStation() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="3" y="4" width="18" height="14" rx="2" stroke={C.primary} strokeWidth="1.8" />
+      <path d="M8 20h8" stroke={C.primary} strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="11" r="2.5" fill={C.primarySoft} stroke={C.primary} strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function IconKind({ kind }: { kind: string }) {
+  const stroke = C.muted;
+  if (kind === "ota_update") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" stroke={C.primary} strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "lan_autoconfig") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <circle cx="6" cy="12" r="2" stroke={stroke} strokeWidth="1.6" />
+        <circle cx="18" cy="6" r="2" stroke={stroke} strokeWidth="1.6" />
+        <circle cx="18" cy="18" r="2" stroke={stroke} strokeWidth="1.6" />
+        <path d="M8 12h5M15 8l2-2M15 16l2 2" stroke={stroke} strokeWidth="1.4" />
+      </svg>
+    );
+  }
+  if (kind === "diagnostics") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path d="M9 11l3 3L22 4" stroke={C.success} strokeWidth="2" strokeLinecap="round" />
+        <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke={stroke} strokeWidth="1.6" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="8" stroke={stroke} strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function statusStyle(status: string): { bg: string; color: string } {
+  switch (status) {
+    case "completed":
+      return { bg: C.successBg, color: C.success };
+    case "pending":
+    case "deferred":
+      return { bg: C.warningBg, color: C.warning };
+    case "leased":
+      return { bg: C.primarySoft, color: C.primary };
+    case "cancelled":
+      return { bg: "#f1f5f9", color: C.muted };
+    default:
+      return { bg: "#f8fafc", color: C.text };
+  }
+}
+
+function Paginator({
+  page,
+  totalPages,
+  onPage,
+  label,
+}: {
+  page: number;
+  totalPages: number;
+  onPage: (p: number) => void;
+  label: string;
+}) {
+  if (totalPages <= 1) return null;
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginTop: 12,
+        flexWrap: "wrap",
+        gap: 8,
+      }}
+    >
+      <span style={{ fontSize: "0.85rem", color: C.muted }}>
+        {label} · página {page} de {totalPages}
+      </span>
+      <div style={{ display: "flex", gap: 6 }}>
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+          style={pagerBtn}
+        >
+          ← Anterior
+        </button>
+        <button
+          type="button"
+          disabled={page >= totalPages}
+          onClick={() => onPage(page + 1)}
+          style={pagerBtn}
+        >
+          Siguiente →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const pagerBtn: React.CSSProperties = {
+  padding: "6px 12px",
+  borderRadius: 6,
+  border: `1px solid ${C.border}`,
+  background: C.surface,
+  color: C.text,
+  cursor: "pointer",
+  fontSize: "0.85rem",
+  fontWeight: 600,
 };
 
 export default function FleetDashboard() {
@@ -92,6 +181,9 @@ export default function FleetDashboard() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [cmdPage, setCmdPage] = useState(1);
+  const [auditPage, setAuditPage] = useState(1);
 
   const keyTrimmed = adminKey.trim();
   const headers = useCallback(() => ({ "x-fleet-admin-key": keyTrimmed }), [keyTrimmed]);
@@ -102,10 +194,10 @@ export default function FleetDashboard() {
     try {
       const [stRes, cmdRes, audRes] = await Promise.all([
         fetch("/api/admin/stations", { headers: headers() }),
-        fetch(`/api/admin/commands?limit=80${selectedStation ? `&station=${selectedStation}` : ""}`, {
+        fetch(`/api/admin/commands?limit=120${selectedStation ? `&station=${selectedStation}` : ""}`, {
           headers: headers(),
         }),
-        fetch("/api/admin/audit?limit=25", { headers: headers() }),
+        fetch("/api/admin/audit?limit=60", { headers: headers() }),
       ]);
       const st = await stRes.json();
       const cmd = await cmdRes.json();
@@ -117,7 +209,8 @@ export default function FleetDashboard() {
       setStations(st.stations || []);
       setCommands(cmd.ok ? cmd.commands || [] : []);
       setAudit(aud.ok ? aud.audit || [] : []);
-      setMessage(`Actualizado ${new Date().toLocaleTimeString()}`);
+      setLastUpdated(new Date());
+      setMessage("");
     } finally {
       setLoading(false);
     }
@@ -130,9 +223,27 @@ export default function FleetDashboard() {
 
   useEffect(() => {
     if (!keyTrimmed || !autoRefresh) return;
-    const t = setInterval(() => void refresh(), 30_000);
+    const t = setInterval(() => void refresh(), REFRESH_MS);
     return () => clearInterval(t);
   }, [keyTrimmed, autoRefresh, refresh]);
+
+  useEffect(() => {
+    setCmdPage(1);
+    setAuditPage(1);
+  }, [selectedStation, commands.length, audit.length]);
+
+  const cmdTotalPages = Math.max(1, Math.ceil(commands.length / CMD_PAGE_SIZE));
+  const auditTotalPages = Math.max(1, Math.ceil(audit.length / AUDIT_PAGE_SIZE));
+
+  const cmdSlice = useMemo(() => {
+    const start = (cmdPage - 1) * CMD_PAGE_SIZE;
+    return commands.slice(start, start + CMD_PAGE_SIZE);
+  }, [commands, cmdPage]);
+
+  const auditSlice = useMemo(() => {
+    const start = (auditPage - 1) * AUDIT_PAGE_SIZE;
+    return audit.slice(start, start + AUDIT_PAGE_SIZE);
+  }, [audit, auditPage]);
 
   const enqueue = async (codes: string[], kind: string, payload: Record<string, string> = {}) => {
     if (kind === "ota_update" && codes.length > 1) {
@@ -186,19 +297,61 @@ export default function FleetDashboard() {
     }
   };
 
+  const updatedLabel = lastUpdated
+    ? `Actualizado ${lastUpdated.toLocaleTimeString()}`
+    : "Sin datos — introduzca clave y actualice";
+
   return (
-    <main style={styles.page}>
-      <header style={styles.header}>
-        <h1 style={styles.title}>TC-LAB Fleet Central</h1>
-        <p style={styles.subtitle}>TechCorp · Administración OTA por cola HTTPS · Sin SSH post-enrolamiento</p>
+    <main
+      style={{
+        fontFamily: "'Segoe UI', system-ui, sans-serif",
+        margin: "0 auto",
+        maxWidth: 1180,
+        padding: "1.25rem 1rem 3rem",
+        background: C.bg,
+        color: C.text,
+        minHeight: "100vh",
+      }}
+    >
+      <header
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 12,
+          marginBottom: "1.25rem",
+          paddingBottom: "1rem",
+          borderBottom: `2px solid ${C.primary}`,
+        }}
+      >
+        <div>
+          <h1 style={{ margin: 0, fontSize: "1.65rem", color: C.text, fontWeight: 700 }}>TC-LAB Fleet Central</h1>
+          <p style={{ margin: "0.35rem 0 0", color: C.muted, fontSize: "0.95rem" }}>
+            TechCorp · OTA por cola HTTPS · Piloto LAB
+          </p>
+        </div>
+        <span
+          style={{
+            background: C.primarySoft,
+            color: C.primary,
+            padding: "8px 14px",
+            borderRadius: 8,
+            fontSize: "0.9rem",
+            fontWeight: 600,
+            border: `1px solid ${C.border}`,
+          }}
+        >
+          {loading ? "Sincronizando…" : updatedLabel}
+        </span>
       </header>
 
-      <section style={styles.card}>
-        <label>
+      <section style={card}>
+        <label style={{ fontSize: "0.9rem", fontWeight: 600 }}>
           Clave administrativa
           <input
             type="password"
-            style={styles.input}
+            style={input}
             value={adminKey}
             onChange={(e) => {
               const v = e.target.value;
@@ -207,24 +360,15 @@ export default function FleetDashboard() {
             }}
           />
         </label>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          <button
-            type="button"
-            style={{ ...styles.btn, ...styles.btnPrimary }}
-            onClick={() => void refresh()}
-            disabled={!keyTrimmed || loading}
-          >
-            {loading ? "Cargando…" : "Actualizar inventario"}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, alignItems: "center" }}>
+          <button type="button" style={btnPrimary} onClick={() => void refresh()} disabled={!keyTrimmed || loading}>
+            {loading ? "Cargando…" : "Actualizar ahora"}
           </button>
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.9rem" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.9rem", color: C.muted }}>
             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
-            Auto 30s
+            Auto cada 2 min
           </label>
-          <select
-            value={selectedStation}
-            onChange={(e) => setSelectedStation(e.target.value)}
-            style={{ ...styles.input, width: "auto", marginTop: 0 }}
-          >
+          <select value={selectedStation} onChange={(e) => setSelectedStation(e.target.value)} style={select}>
             <option value="">Todas las colas</option>
             {stations.map((s) => (
               <option key={s.station_code} value={s.station_code}>
@@ -233,135 +377,304 @@ export default function FleetDashboard() {
             ))}
           </select>
         </div>
-        {message ? <p style={{ marginTop: 10, color: "#90caf9" }}>{message}</p> : null}
+        {message ? (
+          <p style={{ marginTop: 10, color: C.primary, fontSize: "0.9rem", fontWeight: 500 }}>{message}</p>
+        ) : null}
       </section>
 
-      <section style={styles.card}>
-        <h2 style={{ margin: "0 0 12px", fontSize: "1.1rem" }}>Inventario</h2>
-        <table style={styles.table}>
-          <thead>
-            <tr>
-              <th style={styles.th}>Estación</th>
-              <th style={styles.th}>TOOL</th>
-              <th style={styles.th}>Estado</th>
-              <th style={styles.th}>Versión</th>
-              <th style={styles.th}>Objetivo</th>
-              <th style={styles.th}>LAN</th>
-              <th style={styles.th}>Último heartbeat</th>
-              <th style={styles.th}>Cola</th>
-              <th style={styles.th}>Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stations.map((s) => (
-              <tr key={s.station_code}>
-                <td style={styles.td}>{s.station_code}</td>
-                <td style={styles.td}>{s.tool_number || "—"}</td>
-                <td style={styles.td}>
-                  <span style={s.online ? styles.online : styles.offline}>{s.online ? "ONLINE" : "OFFLINE"}</span>
-                </td>
-                <td style={styles.td}>{s.installed_version || "—"}</td>
-                <td style={styles.td}>{s.target_version || "—"}</td>
-                <td style={styles.td}>
-                  {s.bench_layout || "—"}/{s.port_count}
-                </td>
-                <td style={{ ...styles.td, fontSize: "0.8rem" }}>{formatHb(s.last_heartbeat_at)}</td>
-                <td style={styles.td}>{pendingFor(s.station_code).length}</td>
-                <td style={styles.td}>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                    <button
-                      type="button"
-                      style={{ ...styles.btn, ...styles.btnGhost, padding: "4px 8px" }}
-                      disabled={!keyTrimmed}
-                      onClick={() => void enqueue([s.station_code], "diagnostics")}
-                    >
-                      Diag
-                    </button>
-                    <button
-                      type="button"
-                      style={{ ...styles.btn, ...styles.btnGhost, padding: "4px 8px" }}
-                      disabled={!keyTrimmed}
-                      onClick={() => void enqueue([s.station_code], "ota_update")}
-                    >
-                      OTA
-                    </button>
-                    <button
-                      type="button"
-                      style={{ ...styles.btn, ...styles.btnGhost, padding: "4px 8px" }}
-                      disabled={!keyTrimmed}
-                      onClick={() => void enqueue([s.station_code], "lan_autoconfig", { layout: "8lan" })}
-                    >
-                      8 LAN
-                    </button>
-                    {pendingFor(s.station_code).length > 0 ? (
-                      <button
-                        type="button"
-                        style={{ ...styles.btn, ...styles.btnDanger, padding: "4px 8px" }}
-                        disabled={!keyTrimmed}
-                        onClick={() => void cancelPending(s.station_code)}
-                      >
-                        Cancelar cola
-                      </button>
-                    ) : null}
+      <section>
+        <h2 style={sectionTitle}>
+          <IconStation /> Inventario
+        </h2>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+            gap: 14,
+          }}
+        >
+          {stations.map((s) => {
+            const pending = pendingFor(s.station_code).length;
+            return (
+              <article key={s.station_code} style={stationCard}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <IconStation />
+                      <strong style={{ fontSize: "1.15rem" }}>{s.station_code}</strong>
+                    </div>
+                    <p style={{ margin: "6px 0 0", fontSize: "0.85rem", color: C.muted }}>
+                      TOOL: {s.tool_number || "—"}
+                    </p>
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <span
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: 20,
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      background: s.online ? C.successBg : C.dangerBg,
+                      color: s.online ? C.success : C.danger,
+                    }}
+                  >
+                    {s.online ? "ONLINE" : "OFFLINE"}
+                  </span>
+                </div>
+                <dl
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "8px 12px",
+                    margin: "14px 0",
+                    fontSize: "0.88rem",
+                  }}
+                >
+                  <div>
+                    <dt style={dt}>Versión</dt>
+                    <dd style={dd}>{s.installed_version || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt style={dt}>Objetivo</dt>
+                    <dd style={dd}>{s.target_version || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt style={dt}>LAN</dt>
+                    <dd style={dd}>
+                      {s.bench_layout || "—"}/{s.port_count}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt style={dt}>Cola</dt>
+                    <dd style={dd}>{pending}</dd>
+                  </div>
+                </dl>
+                <p style={{ margin: 0, fontSize: "0.78rem", color: C.muted }}>HB: {formatHb(s.last_heartbeat_at)}</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+                  <button
+                    type="button"
+                    style={btnGhost}
+                    disabled={!keyTrimmed}
+                    onClick={() => void enqueue([s.station_code], "diagnostics")}
+                  >
+                    Diag
+                  </button>
+                  <button
+                    type="button"
+                    style={btnGhost}
+                    disabled={!keyTrimmed}
+                    onClick={() => void enqueue([s.station_code], "ota_update")}
+                  >
+                    OTA
+                  </button>
+                  <button
+                    type="button"
+                    style={btnGhost}
+                    disabled={!keyTrimmed}
+                    onClick={() => void enqueue([s.station_code], "lan_autoconfig", { layout: "8lan" })}
+                  >
+                    8 LAN
+                  </button>
+                  {pending > 0 ? (
+                    <button
+                      type="button"
+                      style={btnDanger}
+                      disabled={!keyTrimmed}
+                      onClick={() => void cancelPending(s.station_code)}
+                    >
+                      Cancelar cola
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        {stations.length === 0 ? (
+          <p style={{ color: C.muted, fontSize: "0.9rem" }}>No hay estaciones enroladas o falta clave válida.</p>
+        ) : null}
       </section>
 
-      <section style={styles.card}>
-        <h2 style={{ margin: "0 0 12px", fontSize: "1.1rem" }}>Cola de instrucciones</h2>
-        <table style={styles.table}>
-          <thead>
-            <tr>
-              <th style={styles.th}>Estación</th>
-              <th style={styles.th}>Tipo</th>
-              <th style={styles.th}>Estado</th>
-              <th style={styles.th}>Creado</th>
-              <th style={styles.th}>Error</th>
-            </tr>
-          </thead>
-          <tbody>
-            {commands.slice(0, 40).map((c) => (
-              <tr key={c.id}>
-                <td style={styles.td}>{c.station_code}</td>
-                <td style={styles.td}>{c.kind}</td>
-                <td style={styles.td}>{c.status}</td>
-                <td style={{ ...styles.td, fontSize: "0.8rem" }}>{formatHb(c.created_at)}</td>
-                <td style={{ ...styles.td, fontSize: "0.8rem", color: "#ef9a9a" }}>
-                  {c.error_message?.slice(0, 80) || "—"}
-                </td>
+      <section style={{ ...card, marginTop: 18 }}>
+        <h2 style={{ ...sectionTitle, marginTop: 0 }}>Cola de instrucciones</h2>
+        <div style={{ overflowX: "auto" }}>
+          <table style={table}>
+            <thead>
+              <tr>
+                <th style={th}> </th>
+                <th style={th}>Estación</th>
+                <th style={th}>Tipo</th>
+                <th style={th}>Estado</th>
+                <th style={th}>Creado</th>
+                <th style={th}>Error</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {cmdSlice.map((c) => {
+                const st = statusStyle(c.status);
+                return (
+                  <tr key={c.id}>
+                    <td style={td}>
+                      <IconKind kind={c.kind} />
+                    </td>
+                    <td style={td}>{c.station_code}</td>
+                    <td style={td}>{c.kind}</td>
+                    <td style={td}>
+                      <span
+                        style={{
+                          padding: "2px 8px",
+                          borderRadius: 6,
+                          fontSize: "0.8rem",
+                          fontWeight: 600,
+                          background: st.bg,
+                          color: st.color,
+                        }}
+                      >
+                        {c.status}
+                      </span>
+                    </td>
+                    <td style={{ ...td, fontSize: "0.82rem", whiteSpace: "nowrap" }}>{formatHb(c.created_at)}</td>
+                    <td style={{ ...td, fontSize: "0.82rem", color: C.danger, maxWidth: 220 }}>
+                      {c.error_message?.slice(0, 72) || "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <Paginator
+          page={cmdPage}
+          totalPages={cmdTotalPages}
+          onPage={setCmdPage}
+          label={`${commands.length} instrucciones`}
+        />
       </section>
 
-      <section style={styles.card}>
-        <h2 style={{ margin: "0 0 12px", fontSize: "1.1rem" }}>Auditoría reciente</h2>
-        <table style={styles.table}>
-          <thead>
-            <tr>
-              <th style={styles.th}>Hora</th>
-              <th style={styles.th}>Actor</th>
-              <th style={styles.th}>Acción</th>
-              <th style={styles.th}>Estación</th>
-            </tr>
-          </thead>
-          <tbody>
-            {audit.map((a) => (
-              <tr key={a.id}>
-                <td style={{ ...styles.td, fontSize: "0.8rem" }}>{formatHb(a.at)}</td>
-                <td style={styles.td}>{a.actor}</td>
-                <td style={styles.td}>{a.action}</td>
-                <td style={styles.td}>{a.station_code}</td>
+      <section style={{ ...card, marginTop: 18 }}>
+        <h2 style={{ ...sectionTitle, marginTop: 0 }}>Auditoría reciente</h2>
+        <div style={{ overflowX: "auto" }}>
+          <table style={table}>
+            <thead>
+              <tr>
+                <th style={th}>Hora</th>
+                <th style={th}>Actor</th>
+                <th style={th}>Acción</th>
+                <th style={th}>Estación</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {auditSlice.map((a) => (
+                <tr key={a.id}>
+                  <td style={{ ...td, fontSize: "0.82rem", whiteSpace: "nowrap" }}>{formatHb(a.at)}</td>
+                  <td style={td}>{a.actor}</td>
+                  <td style={td}>
+                    <code style={{ fontSize: "0.85rem", background: "#f1f5f9", padding: "2px 6px", borderRadius: 4 }}>
+                      {a.action}
+                    </code>
+                  </td>
+                  <td style={td}>{a.station_code}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Paginator
+          page={auditPage}
+          totalPages={auditTotalPages}
+          onPage={setAuditPage}
+          label={`${audit.length} eventos`}
+        />
       </section>
     </main>
   );
 }
+
+const card: React.CSSProperties = {
+  background: C.surface,
+  borderRadius: 12,
+  padding: "1.1rem 1.15rem",
+  marginBottom: "1rem",
+  border: `1px solid ${C.border}`,
+  boxShadow: C.shadow,
+};
+
+const stationCard: React.CSSProperties = {
+  ...card,
+  marginBottom: 0,
+};
+
+const input: React.CSSProperties = {
+  display: "block",
+  width: "100%",
+  maxWidth: 420,
+  marginTop: 6,
+  padding: "10px 12px",
+  borderRadius: 8,
+  border: `1px solid ${C.border}`,
+  background: "#fafbfc",
+  color: C.text,
+  fontSize: "0.95rem",
+};
+
+const select: React.CSSProperties = {
+  padding: "8px 12px",
+  borderRadius: 8,
+  border: `1px solid ${C.border}`,
+  background: C.surface,
+  color: C.text,
+  fontSize: "0.9rem",
+};
+
+const btnBase: React.CSSProperties = {
+  padding: "8px 14px",
+  borderRadius: 8,
+  border: "none",
+  cursor: "pointer",
+  fontWeight: 600,
+  fontSize: "0.85rem",
+};
+
+const btnPrimary: React.CSSProperties = { ...btnBase, background: C.primary, color: "#fff" };
+const btnGhost: React.CSSProperties = {
+  ...btnBase,
+  background: "#f1f5f9",
+  color: C.text,
+  border: `1px solid ${C.border}`,
+  padding: "6px 10px",
+};
+const btnDanger: React.CSSProperties = {
+  ...btnBase,
+  background: C.danger,
+  color: "#fff",
+  padding: "6px 10px",
+};
+
+const sectionTitle: React.CSSProperties = {
+  margin: "0 0 12px",
+  fontSize: "1.05rem",
+  fontWeight: 700,
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  color: C.text,
+};
+
+const dt: React.CSSProperties = { margin: 0, color: C.muted, fontSize: "0.75rem", fontWeight: 600 };
+const dd: React.CSSProperties = { margin: "2px 0 0", fontWeight: 600 };
+
+const table: React.CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" };
+const th: React.CSSProperties = {
+  textAlign: "left",
+  padding: "10px 8px",
+  borderBottom: `2px solid ${C.border}`,
+  color: C.muted,
+  fontSize: "0.8rem",
+  fontWeight: 700,
+  textTransform: "uppercase",
+  letterSpacing: "0.02em",
+};
+const td: React.CSSProperties = {
+  padding: "10px 8px",
+  borderBottom: `1px solid ${C.border}`,
+  verticalAlign: "middle",
+};
