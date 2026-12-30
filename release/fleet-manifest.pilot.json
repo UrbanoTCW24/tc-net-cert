@@ -3,7 +3,7 @@
   "url": "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.5/tc_net_cert-1.3.5-py3-none-any.whl",
   "mandatory": false,
   "channel": "lab-pilot",
-  "sha256": "c1bf32b4b824f392b61c6d81b244547457ba9c9e99e9689bd0b777a58d1657cf",
+  "sha256": "3591135a9cf0bcc2cb6242d389e075d078749e03bfe8d2adbec748a5ffa22efe",
   "wheel": "tc_net_cert-1.3.5-py3-none-any.whl",
-  "note": "Piloto OTA v1.3.5 — tag trazable; reemplaza uso de v1.3.4 git tag (P0-01)"
+  "note": "Piloto OTA v1.3.5 — tag v1.3.5 commit trazable"
 }
