@@ -41,12 +41,12 @@ jobs:
           python -m build --wheel
           bash scripts/build-usb-kit.sh
 
-      - name: Write update_offer.json for GitHub Release URL
+      - name: Write pilot OTA manifest (no promover main automáticamente)
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           VER: ${{ steps.meta.outputs.version }}
         run: |
-          WHL="dist_usb/tc_net_cert-${VER}-py3-none-any.whl"
+          WHL="dist/tc_net_cert-${VER}-py3-none-any.whl"
           SHA256="$(sha256sum "${WHL}" | awk '{print $1}')"
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "${WHL}")"
           export SHA256 URL WHL VER TAG
@@ -59,16 +59,18 @@ jobs:
               "version": ver,
               "url": os.environ["URL"],
               "mandatory": False,
-              "channel": "lab",
+              "channel": "lab-pilot",
               "sha256": os.environ["SHA256"],
               "wheel": whl.name,
-              "note": f"GitHub release {os.environ['TAG']}",
+              "note": f"Piloto GitHub {os.environ['TAG']} — promover main tras QA",
           }
-          out = Path("dist_usb/update_offer.json")
-          out.write_text(json.dumps(offer, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          pilot = Path(f"release/fleet-manifest.pilot-{ver}.json")
+          pilot.write_text(json.dumps(offer, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          Path("dist_usb/update_offer.json").write_text(
+              json.dumps({**offer, "channel": "lab"}, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
           PY
-          mkdir -p release
-          cp dist_usb/update_offer.json release/fleet-manifest.json
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -77,11 +79,11 @@ jobs:
           name: tc-net-cert ${{ steps.meta.outputs.version }}
           generate_release_notes: true
           files: |
-            dist_usb/tc_net_cert-${{ steps.meta.outputs.version }}-py3-none-any.whl
+            dist/tc_net_cert-${{ steps.meta.outputs.version }}-py3-none-any.whl
             dist_usb/tc-net-cert-install-${{ steps.meta.outputs.version }}.tar.gz
             dist_usb/update_offer.json
             dist_usb/version.json
-            release/fleet-manifest.json
+            release/fleet-manifest.pilot-${{ steps.meta.outputs.version }}.json
             scripts/install-online.sh
 
       - name: Publish wheel to Supabase (opcional HQ)

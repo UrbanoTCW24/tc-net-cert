@@ -1,0 +1,47 @@
+# Promoción manual a producción (main fleet-manifest). Solo tras QA piloto.
+name: Promote OTA Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión ya publicada (ej. 1.3.4)"
+        required: true
+      confirm:
+        description: "Escriba PROMOTE para confirmar"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    if: inputs.confirm == 'PROMOTE'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copiar manifiesto piloto → producción
+        run: |
+          VER="${{ inputs.version }}"
+          PILOT="release/fleet-manifest.pilot-${VER}.json"
+          PROD="release/fleet-manifest.json"
+          [[ -f "${PILOT}" ]] || { echo "Falta ${PILOT}"; exit 1; }
+          cp "${PILOT}" "${PROD}"
+          python3 - <<PY
+          import json
+          from pathlib import Path
+          p = Path("${PROD}")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          d["channel"] = "lab"
+          d["note"] = f"Flota producción v{d.get('version')} — promovido desde piloto"
+          p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Commit fleet-manifest (main)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/fleet-manifest.json
+          git commit -m "chore(ota): promote fleet manifest v${{ inputs.version }}"
+          git push

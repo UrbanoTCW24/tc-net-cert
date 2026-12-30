@@ -1,0 +1,58 @@
+# Valida wheel + manifiesto piloto en cada push a release/* (sin tocar fleet-manifest producción en main).
+name: OTA Pilot
+
+on:
+  push:
+    branches:
+      - "release/**"
+    paths:
+      - "package-overlay/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "release/fleet-manifest.pilot-*.json"
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test deps
+        run: |
+          python -m pip install --upgrade pip pytest build
+          pip install -e package-overlay -c /dev/null 2>/dev/null || pip install typer rich pydantic pyyaml jinja2 psycopg[binary] requests
+
+      - name: Unit tests
+        env:
+          PYTHONPATH: package-overlay
+        run: python -m pytest tests/ -q
+
+      - name: Build wheel
+        run: python -m build --wheel
+
+      - name: Validate pilot manifest (if version matches)
+        run: |
+          VER="$(grep -E '^__version__' package-overlay/tc_net_cert/version.py | sed -E 's/.*"([^"]+)".*/\1/')"
+          MANIFEST="release/fleet-manifest.pilot-${VER}.json"
+          if [[ -f "${MANIFEST}" ]]; then
+            python3 - <<PY
+          import json, re, zipfile, hashlib
+          from pathlib import Path
+          ver = "${VER}"
+          manifest = json.loads(Path("${MANIFEST}").read_text(encoding="utf-8"))
+          whl = next(Path("dist").glob(f"tc_net_cert-{ver}-py3-none-any.whl"))
+          built_sha = hashlib.sha256(whl.read_bytes()).hexdigest()
+          declared = manifest.get("sha256", "")
+          if declared and declared != built_sha:
+              raise SystemExit(f"Manifiesto piloto SHA mismatch: manifest={declared[:12]} build={built_sha[:12]}")
+          with zipfile.ZipFile(whl) as zf:
+              text = zf.read([n for n in zf.namelist() if n.endswith("version.py")][0]).decode()
+          m = re.search(r'__version__\s*=\s*"([^"]+)"', text)
+          assert m and m.group(1) == ver
+          print("pilot manifest OK for", ver)
+          PY
+          fi

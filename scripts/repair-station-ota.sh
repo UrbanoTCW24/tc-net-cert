@@ -129,7 +129,17 @@ case "${MODE}" in
         chmod 755 "${APPLY}"
         apply_from_manifest "${MANIFEST_URL}" "piloto 1.3.3"
         ;;
+    --apply-pilot-134)
+        BRANCH="release/1.3.3"
+        RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
+        MANIFEST_URL="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/${BRANCH}/release/fleet-manifest.pilot-1.3.4.json}"
+        log "Actualizando apply-update.sh desde ${BRANCH}…"
+        mkdir -p "$(dirname "${APPLY}")"
+        curl -fsSL "${RAW}/scripts/apply-update.sh" -o "${APPLY}"
+        chmod 755 "${APPLY}"
+        apply_from_manifest "${MANIFEST_URL}" "piloto 1.3.4"
+        ;;
     *)
-        die "Uso: $0 [--diagnose|--apply-fleet|--apply-pilot-lab002|--apply-pilot-133]"
+        die "Uso: $0 [--diagnose|--apply-fleet|--apply-pilot-lab002|--apply-pilot-133|--apply-pilot-134]"
         ;;
 esac
