@@ -30,10 +30,21 @@ https://github.com/UrbanoTCW24/tc-net-cert/blob/release/1.3.3/release/fleet-cent
 
 Idempotente: se puede repetir; no cambia LAB-ID ni historial de certificaciones.
 
-## PC nueva
+## PC nueva (sistema + enroll en un solo curl desde GitHub)
 
-1. Instalar base (`scripts/install-online.sh` o kit) con wheel **1.3.7** + `supabase.env`.
-2. Mismo `curl` de arriba.
+**Antes:** copiar `supabase.env` a `/root/.config/tc-net-cert/supabase.env` (desde HQ/USB; no está en GitHub).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/install-lab-from-github.sh | \
+  sudo bash
+```
+
+Instala **tc-net-cert 1.3.7**, luego ejecuta **`install-fleet-station.sh`** (enroll + heartbeat). Al terminar en **PASS**, la LAB aparece en Fleet Central.
+
+### PC nueva (dos pasos)
+
+1. `install-online.sh` con tag **v1.3.7** + `supabase.env`.
+2. `install-fleet-station.sh` (curl de arriba).
 
 ## HQ (después del PASS)
 
