@@ -14,7 +14,7 @@
 | **Bytes (build local)** | 329508 |
 | **Manifiesto piloto** | https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/release/fleet-manifest.pilot-1.3.4.json |
 
-Re-verificar SHA contra `curl` público tras subir el Release (obligatorio antes de piloto).
+SHA verificado público (`curl` releases/download + `gh release download`): **coincide** con build local.
 
 ## Estación piloto
 
