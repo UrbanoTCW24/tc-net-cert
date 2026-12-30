@@ -21,9 +21,17 @@ for f in fleet-central-poll.sh ensure-fleet-systemd.sh install-fleet-agent.sh re
   esac
 done
 
+rm -rf /etc/systemd/system/tc-net-cert-fleet-agent.service.d 2>/dev/null || true
 install -m 644 "${SCRIPT_DIR}/tc-net-cert-fleet-agent.service" /etc/systemd/system/tc-net-cert-fleet-agent.service
 install -m 644 "${SCRIPT_DIR}/tc-net-cert-fleet-agent.timer" /etc/systemd/system/tc-net-cert-fleet-agent.timer
 
 systemctl daemon-reload
 systemctl enable tc-net-cert-fleet-agent.timer
-log "Units fleet sincronizadas (${RAW_REF})."
+systemctl reset-failed tc-net-cert-fleet-agent.service 2>/dev/null || true
+
+if ! grep -q 'fleet-central-poll\.sh' /etc/systemd/system/tc-net-cert-fleet-agent.service; then
+  log "ERROR: unit sin fleet-central-poll.sh — revise /etc/systemd/system/tc-net-cert-fleet-agent.service"
+  exit 1
+fi
+systemctl restart tc-net-cert-fleet-agent.timer
+log "Units fleet sincronizadas (${RAW_REF}); ExecStart=$(grep ^ExecStart= /etc/systemd/system/tc-net-cert-fleet-agent.service | head -1)."
