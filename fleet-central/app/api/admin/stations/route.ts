@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertAdmin } from "@/lib/admin-auth";
+import { assertOperatorOrAdmin } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function GET(req: NextRequest) {
-  const admin = assertAdmin(req);
+  const admin = assertOperatorOrAdmin(req);
   if (!admin.ok) return NextResponse.json(admin, { status: 401 });
 
   const sb = supabaseAdmin();

@@ -7,7 +7,7 @@
 | Requisito | Estado |
 |-----------|--------|
 | Dashboard Vercel | **SÍ** — `fleet-central/` |
-| Supabase (cola, agentes, auditoría) | **SQL listo** — `docs/supabase/fleet_central.sql` (**pendiente GO prod**) |
+| Supabase (cola, agentes, auditoría) | **Aplicado** — `fleet_central_001_tc_lab` (2026-12-30); backup `FLEET_CENTRAL_001_BACKUP_2026-12-30.md` |
 | GitHub Releases / manifiesto SHA | **SÍ** — `manifest_verify.py` + `lib/manifest.ts` |
 | Agente ampliado | **SÍ** — `central_poll.py`, timer 2 min, wheel **1.3.7** |
 | HTTPS saliente | **SÍ** — sin puertos entrantes |
@@ -32,6 +32,6 @@
 | | |
 |--|--|
 | **Plataforma lista para despliegue** | **SÍ** |
-| **`TC_NET_CERT_CENTRAL_FLEET_MANAGEMENT_PASS` (operativo)** | **NO** hasta GO `FLEET-CENTRAL-001`, deploy Vercel y PASS LAB-002 + LAB-005 |
+| **`TC_NET_CERT_CENTRAL_FLEET_MANAGEMENT_PASS` (operativo)** | **NO** — SQL aplicado; falta URL Vercel en prod + evidencia LAB-002/LAB-005 en `FLEET_CENTRAL_PILOT_EVIDENCE.md` |
 
 **Reemplazo de `fleet-bootstrap.ps1`:** opcional; el camino canónico pasa a ser dashboard + agente timer.

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertAdmin } from "@/lib/admin-auth";
+import { assertOperatorOrAdmin } from "@/lib/admin-auth";
 import { loadFleetManifest } from "@/lib/manifest";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
@@ -8,11 +8,14 @@ const DEFAULT_MANIFEST =
   "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/release/fleet-manifest.pilot.json";
 
 export async function POST(req: NextRequest) {
-  const admin = assertAdmin(req);
-  if (!admin.ok) return NextResponse.json(admin, { status: 401 });
+  const auth = assertOperatorOrAdmin(req);
+  if (!auth.ok) return NextResponse.json(auth, { status: 401 });
 
   const body = await req.json();
   const kind = String(body.kind || "ota_update");
+  if (auth.role === "operator" && kind === "fleet_revoke") {
+    return NextResponse.json({ ok: false, error: "revocación solo admin" }, { status: 403 });
+  }
   const stationCodes: string[] = body.station_codes || [];
   const idempotency = String(body.idempotency_key || `cmd-${Date.now()}`);
   const actor = String(body.actor || "dashboard");

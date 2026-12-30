@@ -40,20 +40,25 @@ export default function FleetDashboard() {
     if (saved) setAdminKey(saved);
   }, []);
 
-  const enqueueOta = async (codes: string[]) => {
+  const enqueue = async (codes: string[], kind: string, payload: Record<string, string> = {}) => {
     const res = await fetch("/api/admin/commands", {
       method: "POST",
       headers: { ...headers(), "Content-Type": "application/json" },
       body: JSON.stringify({
-        kind: "ota_update",
+        kind,
+        payload,
         station_codes: codes,
-        idempotency_key: `ota-${Date.now()}`,
+        idempotency_key: `${kind}-${Date.now()}`,
         actor: "dashboard",
       }),
     });
     const data = await res.json();
-    setMessage(data.ok ? `OTA encolada → ${data.target_version}` : data.error || "falló");
+    setMessage(data.ok ? `${kind} encolado` : data.error || "falló");
     await refresh();
+  };
+
+  const enqueueOta = async (codes: string[]) => {
+    await enqueue(codes, "ota_update");
   };
 
   return (
@@ -112,9 +117,19 @@ export default function FleetDashboard() {
               <td>
                 {s.bench_layout}/{s.port_count}
               </td>
-              <td>
+              <td style={{ display: "flex", gap: 4 }}>
                 <button type="button" disabled={!adminKey} onClick={() => enqueueOta([s.station_code])}>
                   OTA
+                </button>
+                <button type="button" disabled={!adminKey} onClick={() => enqueue([s.station_code], "diagnostics")}>
+                  Diag
+                </button>
+                <button
+                  type="button"
+                  disabled={!adminKey}
+                  onClick={() => enqueue([s.station_code], "lan_autoconfig", { layout: "8lan" })}
+                >
+                  8 LAN
                 </button>
               </td>
             </tr>
