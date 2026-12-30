@@ -21,6 +21,6 @@ La mejora LAN está en `ce0a936` → `release/1.3.3` (no ancestro del tag antigu
 - Tag `v1.3.5` → commit en `release/1.3.3` con `ce0a936` en ancestros (`merge-base --is-ancestor` OK).
 - Manifiesto piloto permanente: `release/fleet-manifest.pilot.json`.
 - Copia de auditoría: `release/fleet-manifest.pilot-1.3.5.json`.
-- Wheel build local: 329544 bytes, SHA-256 `c1bf32b4b824f392b61c6d81b244547457ba9c9e99e9689bd0b777a58d1657cf`.
+- Wheel publicado CI: SHA-256 `3591135a9cf0bcc2cb6242d389e075d078749e03bfe8d2adbec748a5ffa22efe` (ver `OTA_v1.3.5_PUBLISH.md`).
 
 **v1.3.4 tag permanece en `9dbe3a0` — no retaguear.**

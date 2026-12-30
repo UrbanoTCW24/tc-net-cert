@@ -11,14 +11,13 @@ P0-01: tag `v1.3.4` → commit `9dbe3a0` (`version.py` 1.3.2). Código LAN + OTA
 - Endpoint estable: `release/fleet-manifest.pilot.json`
 - Auditoría: `release/fleet-manifest.pilot-1.3.5.json`
 
-## Wheel local (pre-release)
+## Wheel (GitHub Releases — fuente única)
 
 | Campo | Valor |
 |-------|--------|
-| Bytes | 329544 |
-| SHA-256 | `c1bf32b4b824f392b61c6d81b244547457ba9c9e99e9689bd0b777a58d1657cf` |
+| SHA-256 | `3591135a9cf0bcc2cb6242d389e075d078749e03bfe8d2adbec748a5ffa22efe` |
 
-Tras publicar: `bash scripts/verify-public-wheel-sha.sh release/fleet-manifest.pilot.json`
+Verificación: `bash scripts/verify-public-wheel-sha.sh release/fleet-manifest.pilot.json`
 
 ## PRODUCTION_READY
 
