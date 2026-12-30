@@ -3,7 +3,7 @@
   "url": "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.7/tc_net_cert-1.3.7-py3-none-any.whl",
   "mandatory": false,
   "channel": "lab-pilot",
-  "sha256": "d731e169397d2d5acab74c2a43a3ca28ed08a6574b64c1b9816b84b26cc42ae5",
+  "sha256": "149311575e813a9f6af86e6085cea2811bb82e865c4f0becf9df9bb7320de0e4",
   "wheel": "tc_net_cert-1.3.7-py3-none-any.whl",
-  "note": "TC-LAB Fleet Central freeze — CI reconcilia SHA al publicar"
+  "note": "Piloto OTA v1.3.7 — tag v1.3.7 commit trazable"
 }
