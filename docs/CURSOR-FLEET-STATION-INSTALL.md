@@ -1,5 +1,7 @@
 # Instalar Fleet Central en estaciones (desde Cursor / HQ)
 
+> **Canónico en GitHub:** `docs/FLEET-STATION-INSTALL.md` (mismo contenido, sin depender de Cursor).
+
 Un solo flujo para **todas** las LAB: legado **1.3.1–1.3.6** o ya en **1.3.7**. Idempotente; no cambia LAB-ID, TOOL-ID ni historial.
 
 ## En Cursor (HQ — Windows)
