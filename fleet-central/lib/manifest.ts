@@ -6,7 +6,11 @@ const ALLOWED = [
 export async function loadFleetManifest(url: string): Promise<Record<string, string>> {
   if (!url.startsWith("https://")) throw new Error("HTTPS requerido");
   if (!ALLOWED.some((p) => url.startsWith(p))) throw new Error("origen no permitido");
-  const res = await fetch(url, { cache: "no-store" });
+  const bust =
+    url.includes("raw.githubusercontent.com") && !url.includes("?")
+      ? `${url}?ref=${Date.now()}`
+      : url;
+  const res = await fetch(bust, { cache: "no-store" });
   if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
   const data = await res.json();
   const version = String(data.version || "");
