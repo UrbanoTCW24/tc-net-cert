@@ -9,7 +9,8 @@ Versión definitiva de:
 
 ## Publicación
 
-Tag `v1.3.6` en commit alineado con `version.py`. Tras CI Release, `fleet-manifest.pilot.json` apunta a 1.3.6.
+Tag `v1.3.6` @ `5c0abaa` (manifiestos CI `fbcc30a`).  
+Wheel SHA: `406b4e543793c2583920a0c16dcca61b0c42c2effb14041235d57e53d178f8e9`
 
 ## Administración remota (PC Windows)
 

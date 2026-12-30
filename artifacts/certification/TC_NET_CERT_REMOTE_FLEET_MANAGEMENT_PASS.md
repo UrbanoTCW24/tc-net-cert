@@ -10,7 +10,9 @@
 | `fleet-bootstrap.ps1` (Migrate / OtaOnly / VerifyOnly + evidencia JSON) | **SÍ** |
 | `fleet-post-check.sh` + confirmación `fleet-central-confirm.py` | **SÍ** |
 | Migración legada idempotente | **SÍ** |
-| Manifiesto piloto permanente | **SÍ** (actualizado con release **1.3.6**) |
+| Manifiesto piloto permanente | **SÍ** — https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/release/fleet-manifest.pilot.json → **1.3.6** |
+| Release | https://github.com/UrbanoTCW24/tc-net-cert/releases/tag/v1.3.6 |
+| SHA wheel (CI) | `406b4e543793c2583920a0c16dcca61b0c42c2effb14041235d57e53d178f8e9` |
 | Tests | **29 passed** |
 | TC-ERP | **Sin cambios** |
 
