@@ -10,7 +10,7 @@
 
 - Wheel: `tc_net_cert-1.3.3-py3-none-any.whl`
 - URL: https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.3/tc_net_cert-1.3.3-py3-none-any.whl
-- SHA-256: `343e546078787025a5a6c8bedba9d64521c5d767eaebd8930b41de1001767838`
+- SHA-256: `ce4adc4224cc37193885a82bf25daa21e28086d254a391f065476598f29d97c9` (asset público 319031 bytes)
 - Prerelease: https://github.com/UrbanoTCW24/tc-net-cert/releases/tag/v1.3.3
 
 ## Piloto
