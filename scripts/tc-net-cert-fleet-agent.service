@@ -1,6 +1,6 @@
 [Unit]
 Description=TC-NET-CERT fleet central poll (one shot)
-After=network-online.target tc-net-cert-web.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
