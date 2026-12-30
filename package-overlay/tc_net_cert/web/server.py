@@ -10,6 +10,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -943,7 +944,16 @@ def _handler(
                 if wheel_err:
                     self._json(400, {"ok": False, "error": wheel_err})
                     return
-                script = Path("/opt/tc-net-cert/scripts/apply-update.sh")
+                if url.startswith("https://") and not sha256:
+                    self._json(
+                        400,
+                        {
+                            "ok": False,
+                            "error": "SHA256 obligatorio para actualizaciones remotas (manifiesto piloto o caché).",
+                        },
+                    )
+                    return
+                script = _ensure_ota_script()
                 if not script.is_file():
                     self._json(500, {"ok": False, "error": "Falta /opt/tc-net-cert/scripts/apply-update.sh en esta estación."})
                     return
@@ -1395,6 +1405,23 @@ def _update_in_progress() -> bool:
 
 def _certification_active(console: Console) -> bool:
     return bool(console.status().get("running"))
+
+
+def _ensure_ota_script() -> Path:
+    """Instalar apply-update.sh desde el wheel empaquetado (tc_net_cert/ota/)."""
+    target = Path("/opt/tc-net-cert/scripts/apply-update.sh")
+    try:
+        import tc_net_cert
+
+        bundled = Path(tc_net_cert.__file__).resolve().parent / "ota" / "apply-update.sh"
+        if bundled.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.is_file() or bundled.read_bytes() != target.read_bytes():
+                shutil.copy2(bundled, target)
+                target.chmod(0o755)
+    except OSError:
+        pass
+    return target
 
 
 def _update_offer() -> dict:

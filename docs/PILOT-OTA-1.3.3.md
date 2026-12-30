@@ -2,7 +2,25 @@
 
 No activa `release/fleet-manifest.json` en `main` hasta `TC_NET_CERT_OTA_UPDATE_PASS`.
 
-## Manifiesto piloto
+## 0. Transición desde 1.3.1 (script OTA viejo)
+
+El panel **1.3.1** no incluye validación de wheel ni `tc_net_cert/ota` en el wheel. **Antes** del primer OTA remoto:
+
+```bash
+# En la estación Ubuntu (sudo)
+export TC_NET_CERT_RAW_BRANCH=release/1.3.3
+curl -fsSL "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/repair-station-ota.sh" | sudo bash -s -- --apply-pilot-133
+```
+
+Eso: baja `apply-update.sh` 1.3.3, verifica SHA del manifiesto piloto, instala el wheel y **sincroniza scripts OTA** desde el wheel instalado.
+
+Alternativa solo comprobar red (sin instalar):
+
+```bash
+bash scripts/verify-pilot-prerelease.sh
+```
+
+## Manifiesto piloto (panel ya en ≥1.3.3)
 
 En `supabase.env` de la estación piloto (modo 600):
 
@@ -10,24 +28,29 @@ En `supabase.env` de la estación piloto (modo 600):
 release_manifest_url=https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/release/fleet-manifest.pilot-1.3.3.json
 ```
 
-Tras merge/publicación, sustituir rama `release/1.3.3` por `main` si el manifiesto se promueve allí.
+Usar el **draft/pre-release** de GitHub en `url` del manifiesto cuando el wheel aún no esté en release publicado (solo piloto).
 
-## Controles OTA (matriz §7–8)
+## Controles OTA
 
 | # | Control | Evidencia |
 |---|---------|-----------|
-| 1 | Panel «Buscar actualización» detecta 1.3.3 | captura + `update_offer.json` |
-| 2 | SHA-256 coincide con manifiesto piloto | log `last-update.log` «SHA256 verificado» |
-| 3 | `systemctl restart tc-net-cert-web` | log apply-update |
-| 4 | `config.yaml` y corridas en `/var/lib` intactos | diff backup |
-| 5 | Mismo `station_code` / `tool_number` | API `/api/tool/identity` |
-| 6 | `tc-net-cert version` → 1.3.3 | CLI |
+| 1 | Prerelease alcanzable | `verify-pilot-prerelease.sh` OK |
+| 2 | Panel detecta 1.3.3 | `update_offer.json` |
+| 3 | Log «SHA256 verificado (tc_net_cert-1.3.3-…)» | `last-update.log` |
+| 4 | Wheel descargado con nombre canónico, no `update.whl` | log apply-update |
+| 5 | `apply-update.sh` actualizado en `/opt/.../scripts/` | `diff` vs `tc_net_cert/ota` |
+| 6 | Reinicio servicio | systemd |
+| 7 | Config / identidad / historial | backup + APIs identity |
+| 8 | `tc-net-cert version` → 1.3.3 | CLI |
 
-## Instalación manual (si OTA falla)
+## Instalación manual (fallback)
 
 ```bash
-curl -fsSL -o /tmp/tc_net_cert-1.3.3-py3-none-any.whl \
-  "<url del GitHub Release v1.3.3>"
-echo "<sha256 del release>  /tmp/tc_net_cert-1.3.3-py3-none-any.whl" | sha256sum -c -
+curl -fsSL -o /tmp/tc_net_cert-1.3.3-py3-none-any.whl "<url Release>"
+echo "<sha256>  /tmp/tc_net_cert-1.3.3-py3-none-any.whl" | sha256sum -c -
 sudo /opt/tc-net-cert/scripts/apply-update.sh /tmp/tc_net_cert-1.3.3-py3-none-any.whl <sha256>
 ```
+
+## Certificación funcional (post-OTA)
+
+Ver matriz en `docs/RELEASE-1.3.3.md` (ONT/EMTA, `ont_runs.report_json`, PDF TC-ERP, sync idempotente).

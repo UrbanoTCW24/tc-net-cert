@@ -7,6 +7,7 @@ Los scripts en `docs/supabase/` no se aplican solos al publicar el wheel. Cada e
 | LAB-TOOLS-001 | `lab_tools.sql` | **Aplicado (prod)** | `lab_tools`, `register_or_update_tool` |
 | ONT-RUNS-UPSERT-001 | `ont_runs_run_id_unique.sql` | Verificar prod | Índice parcial `LAB-NNN-NNNN` para upsert panel |
 | LAB-STATIONS-001 | `lab_stations.sql` | **Pendiente GO** | Release **1.3.3** — tabla `lab_stations`, RPC `register_lab_station`, RLS, grants |
+| LAB-STATIONS-RECONCILE | `lab_stations_reconcile.sql` | Solo lectura pre-GO | Cruce `lab_tools` / `ont_runs`; **no** reservar códigos sin fingerprint real |
 | LAB-CERT-RUNS-DOC | `lab_certification_runs.sql` | Solo proyectos con contrato tc-net-cert | No usar en tabla homónima ERP |
 
 ## LAB-STATIONS-001 (1.3.3) — procedimiento gobernado

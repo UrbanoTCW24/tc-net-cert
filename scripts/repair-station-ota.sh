@@ -7,11 +7,12 @@
 set -euo pipefail
 
 REPO="${GITHUB_REPO:-UrbanoTCW24/tc-net-cert}"
-RAW="https://raw.githubusercontent.com/${REPO}/main"
+RAW_BRANCH="${TC_NET_CERT_RAW_BRANCH:-main}"
+RAW="https://raw.githubusercontent.com/${REPO}/${RAW_BRANCH}"
 PREFIX="${TC_NET_CERT_PREFIX:-/opt/tc-net-cert}"
 VENV="${TC_NET_CERT_VENV:-${PREFIX}/venv}"
 MANIFEST_URL="${TC_NET_CERT_RELEASE_MANIFEST_URL:-${RAW}/release/fleet-manifest.json}"
-PILOT_MANIFEST="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/hotfix/lab-database-contract/release/fleet-manifest.pilot-1.3.2.json}"
+PILOT_MANIFEST="${TC_NET_CERT_PILOT_MANIFEST_URL:-https://raw.githubusercontent.com/${REPO}/release/1.3.3/release/fleet-manifest.pilot-1.3.3.json}"
 APPLY="${PREFIX}/scripts/apply-update.sh"
 LOG="/var/lib/tc-net-cert/last-update.log"
 
@@ -34,7 +35,7 @@ ensure_apply_script() {
     if [[ -x "${APPLY}" ]]; then
         return 0
     fi
-    log "Falta ${APPLY}; descargando desde main…"
+    log "Falta ${APPLY}; descargando desde ${RAW_BRANCH}…"
     mkdir -p "$(dirname "${APPLY}")"
     curl -fsSL "${RAW}/scripts/apply-update.sh" -o "${APPLY}"
     chmod 755 "${APPLY}"
@@ -91,17 +92,13 @@ apply_from_manifest() {
     local label="$2"
     mapfile -t M < <(fetch_manifest_fields "${url}")
     local ver="${M[0]:-}" whl="${M[1]:-}" sha="${M[2]:-}"
-    [[ -n "${ver}" && -n "${whl}" ]] || die "Manifiesto ${label} incompleto."
+    [[ -n "${ver}" && -n "${whl}" && -n "${sha}" ]] || die "Manifiesto ${label} incompleto (version, url, sha256)."
     local cur
     cur="$(installed_version)"
     log "Instalado: ${cur:-?} → objetivo ${ver} (${label})"
     ensure_apply_script
     rm -f /run/tc-net-cert/updating /var/lib/tc-net-cert/updating 2>/dev/null || true
-    if [[ -n "${sha}" ]]; then
-        "${APPLY}" "${whl}" "${sha}"
-    else
-        "${APPLY}" "${whl}"
-    fi
+    "${APPLY}" "${whl}" "${sha}"
     log "Listo. Versión: $(installed_version)"
 }
 
@@ -118,9 +115,21 @@ case "${MODE}" in
         apply_from_manifest "${MANIFEST_URL}" "flota"
         ;;
     --apply-pilot-lab002)
+        TC_NET_CERT_RAW_BRANCH="${TC_NET_CERT_RAW_BRANCH:-hotfix/lab-database-contract}"
+        RAW="https://raw.githubusercontent.com/${REPO}/${TC_NET_CERT_RAW_BRANCH}"
         apply_from_manifest "${PILOT_MANIFEST}" "piloto LAB-002 1.3.2"
         ;;
+    --apply-pilot-133)
+        BRANCH="release/1.3.3"
+        RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
+        MANIFEST_URL="https://raw.githubusercontent.com/${REPO}/${BRANCH}/release/fleet-manifest.pilot-1.3.3.json"
+        log "Actualizando apply-update.sh desde ${BRANCH} (transición 1.3.1)…"
+        mkdir -p "$(dirname "${APPLY}")"
+        curl -fsSL "${RAW}/scripts/apply-update.sh" -o "${APPLY}"
+        chmod 755 "${APPLY}"
+        apply_from_manifest "${MANIFEST_URL}" "piloto 1.3.3"
+        ;;
     *)
-        die "Uso: $0 [--diagnose|--apply-fleet|--apply-pilot-lab002]"
+        die "Uso: $0 [--diagnose|--apply-fleet|--apply-pilot-lab002|--apply-pilot-133]"
         ;;
 esac

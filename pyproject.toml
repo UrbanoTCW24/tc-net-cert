@@ -39,4 +39,5 @@ tc_net_cert = [
     "reporting/templates/*",
     "config/defaults/*",
     "sql/*",
+    "ota/*.sh",
 ]
