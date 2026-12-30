@@ -40,4 +40,5 @@ tc_net_cert = [
     "config/defaults/*",
     "sql/*",
     "ota/*.sh",
+    "ota/*.py",
 ]

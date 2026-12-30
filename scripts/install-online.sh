@@ -89,11 +89,14 @@ else
     KIT_ROOT="${SRC_DIR}"
 
     mkdir -p "${KIT_ROOT}/scripts"
-    for script in apply-update.sh check-release-offer.sh download-release-wheel.sh; do
+    for script in apply-update.sh check-release-offer.sh download-release-wheel.sh \
+        repair-station-ota.sh remap-bench.sh configure-8lan.py fix-panel-slow.py; do
         if [[ ! -f "${KIT_ROOT}/scripts/${script}" ]]; then
             curl -fsSL "${RAW_BASE}/scripts/${script}" -o "${KIT_ROOT}/scripts/${script}"
         fi
     done
+    chmod +x "${KIT_ROOT}/scripts/"*.sh 2>/dev/null || true
+    chmod +x "${KIT_ROOT}/scripts/"*.py 2>/dev/null || true
 
     if [[ -z "${WHEEL_URL}" ]]; then
         WHEEL_URL="https://github.com/${REPO}/releases/download/${TAG}/tc_net_cert-${VERSION}-py3-none-any.whl"

@@ -2,7 +2,8 @@
 
 **Repo:** [UrbanoTCW24/tc-net-cert](https://github.com/UrbanoTCW24/tc-net-cert)  
 **Base:** `main` @ 1.3.2  
-**Dictámenes objetivo:** `TC_NET_CERT_ERP_DATA_CONTRACT_PASS`, `TC_NET_CERT_STATION_GOVERNANCE_PASS`, `TC_NET_CERT_RELEASE_1_3_3_READY`
+**Dictámenes objetivo:** `TC_NET_CERT_ERP_DATA_CONTRACT_PASS`, `TC_NET_CERT_STATION_GOVERNANCE_PASS`, `TC_NET_CERT_RELEASE_1_3_3_PRODUCTION_READY`  
+**Freeze:** `docs/FINAL-FREEZE-1.3.3.md` — alcance cerrado; sin features fuera de lista.
 
 ## Cambios funcionales
 

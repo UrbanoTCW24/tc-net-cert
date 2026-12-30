@@ -1,5 +1,7 @@
 # Instalar en otra PC (enlace + un comando)
 
+Guía ampliada (4/8 LAN, OTA, bancos, recuperación): **`docs/STATION-INSTALL-RECOVERY.md`**.
+
 PC **Ubuntu/Debian** con Internet, usuario con `sudo`. No hace falta USB si puede bajar desde GitHub.
 
 ## Opción A — una línea (recomendada)

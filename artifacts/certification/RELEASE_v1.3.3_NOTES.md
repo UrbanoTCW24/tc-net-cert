@@ -23,10 +23,13 @@
 
 | Dictamen | Estado |
 |----------|--------|
-| `TC_NET_CERT_ERP_DATA_CONTRACT_PASS` | Pendiente piloto físico |
-| `TC_NET_CERT_STATION_GOVERNANCE_PASS` | Pendiente SQL GO + piloto |
-| `TC_NET_CERT_OTA_UPDATE_PASS` | Pendiente piloto 1.3.1→1.3.3 |
-| `TC_NET_CERT_RELEASE_1_3_3_PRODUCTION_READY` | Pendiente matriz completa |
+| `TC_NET_CERT_CODE_FREEZE_1_3_3` | **SÍ** (2026-12-30) |
+| `TC_NET_CERT_ERP_DATA_CONTRACT_PASS` (código) | **SÍ** — piloto físico **pendiente** |
+| `TC_NET_CERT_STATION_GOVERNANCE_PASS` | **SÍ** SQL + `lab_tools` |
+| `TC_NET_CERT_OTA_UPDATE_PASS` | Pendiente piloto 1.3.1→1.3.3 en todas las estaciones |
+| `TC_NET_CERT_RELEASE_1_3_3_PRODUCTION_READY` | **NO** — ver `TC_NET_CERT_RELEASE_1_3_3_PRODUCTION_READY.md` |
+
+Congelación de alcance: `docs/FINAL-FREEZE-1.3.3.md`
 
 ## Promoción a flota (tras PASS)
 

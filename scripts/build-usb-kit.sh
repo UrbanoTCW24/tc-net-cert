@@ -23,6 +23,13 @@ if [[ ! -x "${BUILD_VENV}/bin/python3" ]]; then
     "${BUILD_VENV}/bin/pip" install -q build
 fi
 
+log "Sincronizando kit estación → wheel ota/…"
+for kit in configure-8lan.py fix-panel-slow.py repair-station-ota.sh remap-bench.sh; do
+  if [[ -f "${ROOT}/scripts/${kit}" ]]; then
+    cp -a "${ROOT}/scripts/${kit}" "${ROOT}/package-overlay/tc_net_cert/ota/${kit}"
+  fi
+done
+
 log "Compilando wheel…"
 (cd "${ROOT}" && "${BUILD_VENV}/bin/python" -m build --wheel --outdir "${BUILD_DIR}")
 
@@ -44,9 +51,12 @@ PY
 )"
 
 mkdir -p "${OUT}/scripts"
-cp -a "${ROOT}/scripts/apply-update.sh" "${OUT}/scripts/apply-update.sh"
-cp -a "${ROOT}/scripts/check-release-offer.sh" "${OUT}/scripts/check-release-offer.sh"
-cp -a "${ROOT}/scripts/download-release-wheel.sh" "${OUT}/scripts/download-release-wheel.sh"
+for script in apply-update.sh check-release-offer.sh download-release-wheel.sh \
+  repair-station-ota.sh install-online.sh remap-bench.sh configure-8lan.py fix-panel-slow.py; do
+  if [[ -f "${ROOT}/scripts/${script}" ]]; then
+    cp -a "${ROOT}/scripts/${script}" "${OUT}/scripts/${script}"
+  fi
+done
 cp -a "${ROOT}/release/fleet-manifest.json" "${OUT}/release/fleet-manifest.json" 2>/dev/null || true
 
 cp -a "${ROOT}/provision/install-station.sh" "${OUT}/provision/"

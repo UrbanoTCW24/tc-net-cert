@@ -24,7 +24,7 @@ Contenido idéntico (mismo blob en Azure `release-assets`).
 ## Panel LAB-005
 
 - Wheel incluye `_catalog_cached` / `_catalog_dedupe` en `server.py` (histórico panel).
-- Cambios locales `fix-panel-slow.py` en `runs.py` **no** están en el wheel; tras OTA, si el panel vuelve a sentirse lento, re-aplicar solo ese parche sobre el venv o incorporarlo en una versión posterior (fuera de este hotfix SHA).
+- Optimización panel: `_catalog_cached` / `_catalog_dedupe` en wheel. `scripts/fix-panel-slow.py` **verifica** el venv; no parchea `runs.py` en 1.3.3+ (ver `docs/STATION-INSTALL-RECOVERY.md`).
 
 ## SHA definitivo piloto
 

@@ -60,11 +60,11 @@ sync_ota_scripts_from_wheel() {
     fi
     mkdir -p "${INSTALL_ROOT}/scripts"
     local f base
-    for f in "${pkg_ota}"/*.sh; do
+    for f in "${pkg_ota}"/*.sh "${pkg_ota}"/*.py; do
         [[ -f "${f}" ]] || continue
         base="$(basename "${f}")"
         install -m 755 "${f}" "${INSTALL_ROOT}/scripts/${base}"
-        log "Script OTA actualizado: ${base}"
+        log "Kit estación actualizado: ${base}"
     done
 }
 
