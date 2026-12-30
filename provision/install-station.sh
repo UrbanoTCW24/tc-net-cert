@@ -87,9 +87,7 @@ elif [[ -f "${KIT_ROOT}/package-overlay/techcorp-lab-root" ]]; then
 fi
 
 install -m 644 "${KIT_ROOT}/provision/tc-net-cert-web.service" /etc/systemd/system/tc-net-cert-web.service
-if [[ -f "${KIT_ROOT}/provision/tc-net-cert-fleet-agent.service" ]]; then
-    install -m 644 "${KIT_ROOT}/provision/tc-net-cert-fleet-agent.service" /etc/systemd/system/tc-net-cert-fleet-agent.service
-fi
+# Fleet Central: units solo vía scripts/ensure-fleet-systemd.sh (no provision legacy).
 systemctl daemon-reload
 systemctl enable tc-net-cert-web.service
 
@@ -188,9 +186,8 @@ EOF
     chmod 644 "${ROOT_CFG}/supabase.env.placeholder"
 fi
 
-if [[ -f /etc/systemd/system/tc-net-cert-fleet-agent.service && -x /usr/local/sbin/techcorp-lab-root ]]; then
-    systemctl enable tc-net-cert-fleet-agent.service
-    systemctl start tc-net-cert-fleet-agent.service || true
+if [[ -x "${PREFIX}/scripts/ensure-fleet-systemd.sh" ]]; then
+    bash "${PREFIX}/scripts/ensure-fleet-systemd.sh" || log "AVISO: fleet systemd diferido."
 fi
 
 systemctl restart tc-net-cert-web.service || systemctl start tc-net-cert-web.service

@@ -18,12 +18,16 @@ export async function POST(req: NextRequest) {
 
   const { data: row } = await sb
     .from("fleet_commands")
-    .select("station_code")
+    .select("station_code, status")
     .eq("id", id)
     .maybeSingle();
 
   if (!row || row.station_code !== auth.station_code) {
     return NextResponse.json({ ok: false, error: "comando no encontrado" }, { status: 404 });
+  }
+
+  if (row.status !== "leased" && row.status !== "pending" && row.status !== "deferred") {
+    return NextResponse.json({ ok: false, error: "comando no ejecutable" }, { status: 409 });
   }
 
   const { error } = await sb
@@ -34,7 +38,8 @@ export async function POST(req: NextRequest) {
       error_message: err,
       lease_until: null,
     })
-    .eq("id", id);
+    .eq("id", id)
+    .in("status", ["leased", "pending", "deferred"]);
 
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
 

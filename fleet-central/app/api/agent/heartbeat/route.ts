@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
       bench_layout: String(report.bench_layout || ""),
       port_count: Number(report.port_count || 0),
       management_mac: String(report.management_mac || ""),
+      tool_number: String(report.tool_number || ""),
       last_report: report,
     })
     .eq("station_code", auth.station_code);

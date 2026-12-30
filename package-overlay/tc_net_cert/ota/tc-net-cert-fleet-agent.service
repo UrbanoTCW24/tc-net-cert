@@ -1,12 +1,14 @@
 [Unit]
-Description=TC-NET-CERT fleet central registration
+Description=TC-NET-CERT fleet central poll (one shot)
 After=network-online.target tc-net-cert-web.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 Environment=TC_NET_CERT_SUPABASE=/root/.config/tc-net-cert/supabase.env
-ExecStart=/opt/tc-net-cert/venv/bin/python3 -m tc_net_cert.fleet.central_poll
+ExecStart=/opt/tc-net-cert/scripts/fleet-central-poll.sh
+StandardOutput=journal
+StandardError=journal
 
 [Install]
 WantedBy=multi-user.target

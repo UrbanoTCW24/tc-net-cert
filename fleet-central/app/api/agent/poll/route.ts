@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateAgent } from "@/lib/agent-auth";
+import {
+  autoCompleteOtaIfCurrent,
+  expireStalePending,
+  leaseNextCommand,
+  releaseExpiredLeases,
+} from "@/lib/fleet-queue";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function GET(req: NextRequest) {
@@ -7,26 +13,24 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return NextResponse.json(auth, { status: 401 });
 
   const sb = supabaseAdmin();
-  const leaseUntil = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const station = auth.station_code;
 
-  const { data: pending, error } = await sb
-    .from("fleet_commands")
-    .select("id, kind, payload, idempotency_key, status")
-    .eq("station_code", auth.station_code)
-    .in("status", ["pending", "deferred"])
-    .order("created_at", { ascending: true })
-    .limit(3);
+  await releaseExpiredLeases(sb, station);
+  await expireStalePending(sb, station);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  const { data: agent } = await sb
+    .from("fleet_station_agents")
+    .select("installed_version")
+    .eq("station_code", station)
+    .maybeSingle();
 
-  const commands = pending || [];
-  for (const cmd of commands) {
-    await sb
-      .from("fleet_commands")
-      .update({ status: "leased", lease_until: leaseUntil })
-      .eq("id", cmd.id)
-      .in("status", ["pending", "deferred"]);
+  const installed = String(agent?.installed_version || "");
+  if (installed) {
+    await autoCompleteOtaIfCurrent(sb, station, installed);
   }
+
+  const leased = await leaseNextCommand(sb, station);
+  const commands = leased ? [leased] : [];
 
   return NextResponse.json({ ok: true, commands });
 }

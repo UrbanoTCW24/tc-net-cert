@@ -155,7 +155,9 @@ fi
 
 sync_ota_scripts_from_wheel
 
-if [[ -x "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" ]]; then
+if [[ -x "${INSTALL_ROOT}/scripts/ensure-fleet-systemd.sh" ]]; then
+    bash "${INSTALL_ROOT}/scripts/ensure-fleet-systemd.sh" || log "AVISO: ensure-fleet-systemd falló."
+elif [[ -x "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" ]]; then
     bash "${INSTALL_ROOT}/scripts/install-fleet-agent.sh" || log "AVISO: agente central no instalado."
 fi
 
