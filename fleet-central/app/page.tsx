@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { commandDetail, commandSummary } from "@/lib/command-detail";
+import { formatSkippedCommands, isOtaProtectedStation } from "@/lib/ota-protected";
 
 type Station = {
   station_code: string;
@@ -23,6 +25,7 @@ type FleetCommand = {
   kind: string;
   status: string;
   error_message: string;
+  result?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 };
@@ -93,6 +96,19 @@ function IconKind({ kind }: { kind: string }) {
       </svg>
     );
   }
+  if (kind === "fleet_sync_modules") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path
+          d="M20 11a8 8 0 00-14.3-4M4 4v4h4M4 13a8 8 0 0014.3 4M20 20v-4h-4"
+          stroke={C.primary}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
   if (kind === "identity_inspect") {
     return (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -117,6 +133,8 @@ function statusStyle(status: string): { bg: string; color: string } {
       return { bg: C.warningBg, color: C.warning };
     case "leased":
       return { bg: C.primarySoft, color: C.primary };
+    case "failed":
+      return { bg: C.dangerBg, color: C.danger };
     case "cancelled":
       return { bg: "#f1f5f9", color: C.muted };
     default:
@@ -291,26 +309,62 @@ export default function FleetDashboard() {
     await refresh();
   };
 
-  const enqueue = async (codes: string[], kind: string, payload: Record<string, string> = {}) => {
-    if (kind === "ota_update" && codes.length > 1) {
-      if (!window.confirm(`¿Encolar OTA en ${codes.length} estaciones?`)) return;
+  const enqueue = async (
+    codes: string[],
+    kind: string,
+    payload: Record<string, string> = {},
+    opts?: { allowProtectedOta?: boolean },
+  ) => {
+    const normalized = codes.map((c) => c.toUpperCase());
+    let allowProtectedOta = Boolean(opts?.allowProtectedOta);
+
+    if (kind === "ota_update") {
+      const protectedHits = normalized.filter((c) => isOtaProtectedStation(c));
+
+      if (protectedHits.length && !allowProtectedOta) {
+        const list = protectedHits.join(", ");
+        const authorized = window.confirm(
+          `AUTORIZACIÓN ADMINISTRATIVA — OTA EN ESTACIÓN PROTEGIDA\n\n` +
+            `Las siguientes estaciones están en la lista de protección (piloto / estabilidad): ${list}.\n\n` +
+            `Solo proceda si HQ autorizó explícitamente esta actualización.\n\n` +
+            `¿Confirmar encolado de OTA con allow_protected_ota?`,
+        );
+        if (!authorized) {
+          setMessage(`OTA no encolada: ${list} protegida(s) sin confirmación admin.`);
+          return;
+        }
+        allowProtectedOta = true;
+      }
+
+      if (normalized.length > 1) {
+        if (!window.confirm(`¿Encolar OTA en ${normalized.length} estaciones?`)) return;
+      }
     }
+
     const res = await fetch("/api/admin/commands", {
       method: "POST",
       headers: { ...headers(), "Content-Type": "application/json" },
       body: JSON.stringify({
         kind,
         payload,
-        station_codes: codes,
+        station_codes: normalized,
         idempotency_key: `${kind}-${Date.now()}`,
         actor: "dashboard",
+        ...(kind === "ota_update" && allowProtectedOta ? { allow_protected_ota: true } : {}),
       }),
     });
     const data = await res.json();
     if (!data.ok) setMessage(data.error || "falló");
     else {
-      const skip = data.skipped?.length ? ` (${data.skipped.length} omitidas)` : "";
-      setMessage(`${kind} encolado: ${data.commands?.length || 0}${skip}`);
+      const skipDetail = formatSkippedCommands(data.skipped || []);
+      const created = data.commands?.length || 0;
+      if (created && skipDetail) {
+        setMessage(`OTA encolada: ${created}. Omitidas: ${skipDetail}`);
+      } else if (skipDetail && !created) {
+        setMessage(`OTA no encolada. Omitidas: ${skipDetail}`);
+      } else {
+        setMessage(`${kind} encolado: ${created}${data.target_version ? ` → v${data.target_version}` : ""}`);
+      }
     }
     await refresh();
   };
@@ -547,6 +601,15 @@ export default function FleetDashboard() {
                   >
                     8 LAN
                   </button>
+                  <button
+                    type="button"
+                    style={btnGhost}
+                    disabled={!keyTrimmed}
+                    onClick={() => void enqueue([s.station_code], "fleet_sync_modules")}
+                    title="Repara el agente con los módulos de release/1.3.3 (no cambia la versión instalada)"
+                  >
+                    Sync
+                  </button>
                   {pending > 0 ? (
                     <button
                       type="button"
@@ -584,6 +647,8 @@ export default function FleetDashboard() {
             <tbody>
               {cmdSlice.map((c) => {
                 const st = statusStyle(c.status);
+                const summary = commandSummary(c).slice(0, 72) || "—";
+                const detail = commandDetail(c);
                 return (
                   <tr key={c.id}>
                     <td style={td}>
@@ -606,8 +671,30 @@ export default function FleetDashboard() {
                       </span>
                     </td>
                     <td style={{ ...td, fontSize: "0.82rem", whiteSpace: "nowrap" }}>{formatHb(c.created_at)}</td>
-                    <td style={{ ...td, fontSize: "0.82rem", color: C.danger, maxWidth: 220 }}>
-                      {c.error_message?.slice(0, 72) || "—"}
+                    <td style={{ ...td, fontSize: "0.82rem", color: C.danger, maxWidth: 320 }}>
+                      {detail ? (
+                        <details>
+                          <summary style={{ cursor: "pointer" }}>{summary}</summary>
+                          <pre
+                            style={{
+                              margin: "6px 0 0",
+                              padding: 8,
+                              maxHeight: 220,
+                              overflow: "auto",
+                              whiteSpace: "pre-wrap",
+                              overflowWrap: "anywhere",
+                              borderRadius: 6,
+                              background: C.bg,
+                              color: C.text,
+                              fontSize: "0.75rem",
+                            }}
+                          >
+                            {detail}
+                          </pre>
+                        </details>
+                      ) : (
+                        summary
+                      )}
                     </td>
                   </tr>
                 );
