@@ -10,15 +10,17 @@ Estación **TECHCORP LAB** — certificación Ethernet (iperf3, bancos A/B, port
 - Manifiesto OTA compartido: [release/fleet-manifest.json](release/fleet-manifest.json)
 - Historial: [CHANGELOG.md](CHANGELOG.md)
 
-Release actual: **[v1.2.0](https://github.com/UrbanoTCW24/tc-net-cert/releases/tag/v1.2.0)**
+[Última versión publicada](https://github.com/UrbanoTCW24/tc-net-cert/releases/latest)
 
-### Instalar en otra PC (enlace)
+### Instalar en otra PC
+
+**[Guía de instalación en Ubuntu](https://github.com/UrbanoTCW24/tc-net-cert/blob/release/1.3.3/docs/INSTALAR-UBUNTU.md)**. Con `supabase.env` ya copiado (paso 2 de la guía), un solo comando instala la última versión:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/main/scripts/install-online.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/install-lab-from-github.sh | sudo bash
 ```
 
-Guía operador Ubuntu: **[docs/INSTALAR-UBUNTU.md](docs/INSTALAR-UBUNTU.md)** · [INSTALL-ONLINE.md](docs/INSTALL-ONLINE.md)
+> Los releases salen de la rama `release/1.3.3`. Los documentos de instalación de `main` citan versiones antiguas.
 
 ## DUT piloto en LAB-002
 
