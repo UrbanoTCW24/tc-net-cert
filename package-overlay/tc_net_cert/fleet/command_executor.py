@@ -105,7 +105,11 @@ def execute_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
             return False, {}, "fleet-comm-unblock.sh ausente"
         import os
 
-        env = {**os.environ, "TC_FLEET_SYNC_ONLY": "1"}
+        env = {
+            **os.environ,
+            "TC_FLEET_SYNC_ONLY": "1",
+            "TC_NET_CERT_RAW_REF": os.environ.get("TC_NET_CERT_RAW_REF", "release/1.3.3"),
+        }
         proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=300, env=env)
         ok = proc.returncode == 0
         return ok, {"sync_only": True, "exit_code": proc.returncode, "stdout_tail": proc.stdout[-1500:]}, (

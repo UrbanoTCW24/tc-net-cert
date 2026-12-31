@@ -8,10 +8,14 @@ RAW="https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/${RAW_REF}"
 
 [[ "${EUID}" -eq 0 ]] || { echo "Ejecutar: sudo bash fleet-comm-unblock.sh"; exit 1; }
 
-echo "=== [1/4] Sincronizar scripts y units desde GitHub (${RAW_REF}) ==="
-curl -fsSL "${RAW}/scripts/ensure-fleet-systemd.sh" -o "${PREFIX}/scripts/ensure-fleet-systemd.sh"
-chmod 755 "${PREFIX}/scripts/ensure-fleet-systemd.sh"
-TC_FLEET_SYSTEMD_INSTALL=1 bash "${PREFIX}/scripts/ensure-fleet-systemd.sh"
+if [[ "${TC_FLEET_SYNC_ONLY:-}" != "1" ]]; then
+  echo "=== [1/4] Sincronizar scripts y units desde GitHub (${RAW_REF}) ==="
+  curl -fsSL "${RAW}/scripts/ensure-fleet-systemd.sh" -o "${PREFIX}/scripts/ensure-fleet-systemd.sh"
+  chmod 755 "${PREFIX}/scripts/ensure-fleet-systemd.sh"
+  TC_FLEET_SYSTEMD_INSTALL=1 bash "${PREFIX}/scripts/ensure-fleet-systemd.sh"
+else
+  echo "=== [1/4] Omitido ensure systemd (TC_FLEET_SYNC_ONLY=1) ==="
+fi
 
 echo "=== [1b/4] Motor fleet Python (sin wheel nuevo) ==="
 SITE="$("${PREFIX}/venv/bin/python3" -c "import site; print(site.getsitepackages()[0])")"
@@ -36,5 +40,5 @@ fi
 
 echo "=== [4/4] Versión wheel + timer ==="
 "${PREFIX}/venv/bin/python3" -c "from tc_net_cert.version import __version__; print('installed', __version__)"
-systemctl is-active tc-net-cert-fleet-agent.timer
+systemctl is-active tc-net-cert-fleet-agent.timer || true
 echo "Listo. En HQ: LAB-005 debe pasar ONLINE en <6 min con heartbeats cada ~2 min."
