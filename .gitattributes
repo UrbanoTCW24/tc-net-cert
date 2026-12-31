@@ -1,0 +1,5 @@
+# Se instalan en Ubuntu: Bash y systemd no admiten CRLF, tambien al compilar en Windows.
+*.sh text eol=lf
+*.service text eol=lf
+*.timer text eol=lf
+package-overlay/tc_net_cert/ota/*.py text eol=lf

@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/). Versión en `
 
 ## [Unreleased]
 
+## [1.3.10] - 2026-12-30
+
+### Fixed
+- **OTA remoto:** `ota_update` fallaba siempre con `UnboundLocalError` en el agente 1.3.9.
+- **Cola Fleet:** una excepción en el agente cierra la orden como `failed` con su error, en vez de dejarla en `leased`.
+- **Scripts con CRLF:** el wheel 1.3.9 llevaba los `.sh` y las units con finales de línea de Windows. `.gitattributes` lo impide al compilar y el agente limpia `apply-update.sh` antes de ejecutarlo.
+
+[1.3.10]: https://github.com/UrbanoTCW24/tc-net-cert/compare/v1.3.9...v1.3.10
+
 ## [1.3.3] - 2026-12-29
 
 ### Fixed

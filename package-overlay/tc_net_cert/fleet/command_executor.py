@@ -62,12 +62,20 @@ def _fleet_sync_modules_inline() -> dict:
     return {"sync_only": True, "synced": synced, "errors": errors, "ok": ok}
 
 
+def _ensure_lf(script: Path) -> None:
+    """El wheel 1.3.9 instaló los scripts con CRLF y Bash los rechaza."""
+    data = script.read_bytes()
+    if b"\r\n" in data:
+        script.write_bytes(data.replace(b"\r\n", b"\n"))
+
+
 def _apply_update(url: str, sha: str) -> dict:
     script = Path("/opt/tc-net-cert/scripts/apply-update.sh")
     if not script.is_file():
         bundled = Path(__file__).resolve().parents[1] / "ota" / "apply-update.sh"
         if bundled.is_file():
             script = bundled
+    _ensure_lf(script)
     import os
 
     env = {**os.environ, "TC_NET_CERT_FLEET_OTA_IN_PROGRESS": "1"}
