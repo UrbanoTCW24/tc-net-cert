@@ -22,7 +22,15 @@ create table if not exists public.fleet_station_agents (
 create table if not exists public.fleet_commands (
     id uuid primary key default gen_random_uuid(),
     station_code text not null references public.lab_stations (station_code) on delete cascade,
-    kind text not null check (kind in ('ota_update', 'lan_autoconfig', 'diagnostics')),
+    kind text not null check (
+        kind in (
+            'ota_update',
+            'lan_autoconfig',
+            'diagnostics',
+            'identity_inspect',
+            'fleet_sync_modules'
+        )
+    ),
     payload jsonb not null default '{}'::jsonb,
     idempotency_key text not null,
     status text not null default 'pending' check (

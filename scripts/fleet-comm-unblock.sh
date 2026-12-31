@@ -16,7 +16,9 @@ TC_FLEET_SYSTEMD_INSTALL=1 bash "${PREFIX}/scripts/ensure-fleet-systemd.sh"
 echo "=== [1b/4] Motor fleet Python (sin wheel nuevo) ==="
 SITE="$("${PREFIX}/venv/bin/python3" -c "import site; print(site.getsitepackages()[0])")"
 DEST="${SITE}/tc_net_cert"
-for rel in fleet/central_poll.py fleet/central_client.py fleet/command_executor.py; do
+curl -fsSL "${RAW}/scripts/fleet-post-check.sh" -o "${PREFIX}/scripts/fleet-post-check.sh"
+chmod 755 "${PREFIX}/scripts/fleet-post-check.sh"
+for rel in fleet/central_poll.py fleet/central_client.py fleet/command_executor.py fleet/identity_inspect.py fleet/fleet_agent_status.py fleet/idle_guard.py; do
   curl -fsSL "${RAW}/package-overlay/tc_net_cert/${rel}" -o "${DEST}/${rel}.new"
   mv "${DEST}/${rel}.new" "${DEST}/${rel}"
   echo "OK ${rel}"
@@ -25,8 +27,12 @@ done
 echo "=== [2/4] Verificar unit (venv python -m tc_net_cert.fleet.central_poll; NO techcorp-lab-root) ==="
 grep -E '^(Description|ExecStart)=' /etc/systemd/system/tc-net-cert-fleet-agent.service || true
 
-echo "=== [3/4] Un ciclo poll → Fleet Central ==="
-bash "${PREFIX}/scripts/fleet-central-poll.sh"
+if [[ "${TC_FLEET_SYNC_ONLY:-}" != "1" ]]; then
+  echo "=== [3/4] Un ciclo poll → Fleet Central ==="
+  bash "${PREFIX}/scripts/fleet-central-poll.sh"
+else
+  echo "=== [3/4] Omitido (TC_FLEET_SYNC_ONLY=1) ==="
+fi
 
 echo "=== [4/4] Versión wheel + timer ==="
 "${PREFIX}/venv/bin/python3" -c "from tc_net_cert.version import __version__; print('installed', __version__)"

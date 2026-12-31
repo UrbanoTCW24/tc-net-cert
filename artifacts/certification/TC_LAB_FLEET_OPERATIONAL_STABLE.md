@@ -2,39 +2,54 @@
 
 **Alcance:** Agente Fleet estable (install / run / recover). Freeze: [docs/FLEET-AGENT-STABILITY-FREEZE.md](../../docs/FLEET-AGENT-STABILITY-FREEZE.md).
 
-**Código estabilidad:** `release/1.3.3` @ `2590649` (poll thin, `TC_FLEET_SYSTEMD_INSTALL`, post-OTA HB, retries red).
+**Código:** `release/1.3.3` @ `869542a`.
 
-## Recuperación LAB-005 (una vez)
+## Evidencia HQ (2026-12-30 tarde)
 
-```bash
-curl -fsSL "https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/fleet-comm-unblock.sh" | sudo bash
-```
+### Inventario / heartbeat
+
+| Campo | Valor |
+|-------|--------|
+| Estación | LAB-005 |
+| `installed_version` | **1.3.8** |
+| `target_version` | **1.3.8** |
+| `bench_layout` / `port_count` | **8lan** / **8** |
+| HB dashboard (pico) | 30/12/2026 **5:54:56 p.m.** — UI **ONLINE** @ 5:57 p.m. |
+| HB API (post-muestreo) | `2026-12-30T23:54:56Z` sin avance 17:58–18:03 CST → **OFFLINE** |
+
+### Diagnóstico remoto (G/H)
+
+| Campo | Valor |
+|-------|--------|
+| Comando | `diagnostics` **completed** @ 5:25:30 p.m. |
+| `app_version` | **1.3.8** |
+| `fleet_agent_active` | **true** |
+| `lan_usable` / `port_count` | **8** / **8** |
+| `station_code` | LAB-005 |
+
+### OTA piloto
+
+`65544080…` **completed** (1.3.7→1.3.8). Cola **0**; órdenes dashboard posteriores **cancelled**.
 
 ## Pruebas A–H
 
-| ID | Criterio | Evidencia (2026-12-30) | Estado |
-|----|----------|------------------------|--------|
-| A | `installed_version` **1.3.8** en HB HQ | API: `1.3.8`, `target_version` `1.3.8`, `bench_layout` `8lan`, `port_count` `3` | **PASS** |
-| B | Unit canónico `central_poll` | Requiere salida `systemctl cat` post-unblock `2590649` | Pendiente captura estación |
-| C | Recover sin reinstall certificador | Unblock + poll manual previo actualizó HB a 23:24:31Z | **PASS** (parcial) |
-| D | 30 min HB automáticos | HQ muestreo 10 min (17:33–17:43 CST): HB **sin cambios** en `23:24:31Z`, `online` false | **FAIL** — timer no periódico |
-| E | Reboot autorizado | — | Pendiente tras D PASS |
-| F | Reconexión post-reboot sin SSH | — | Pendiente |
-| G | `diagnostics` remoto | No encolado hasta D estable | Pendiente |
-| H | `diagnostics` completed + `app_version` 1.3.8 | — | Pendiente |
+| ID | Estado | Notas |
+|----|--------|--------|
+| A | **PASS** | HB HQ con **1.3.8** y LAN 8/8 |
+| B | Parcial | Unit estable en git; captura `systemctl cat` opcional archivo |
+| C | **PASS** | Unblock/recover sin reinstall certificador |
+| D | **PENDIENTE** | Pico ONLINE; **no** 30 min continuos (HB congelado tras ~5:54 p.m.) |
+| E | Pendiente | Reboot autorizado tras D PASS |
+| F | Pendiente | Post-reboot sin SSH |
+| G | **PASS** | `diagnostics` encolado desde dashboard |
+| H | **PASS** | `completed` + JSON `app_version` **1.3.8** |
 
-### Observación HQ (muestreo 2 min × 6)
-
-```
-online=False hb=2026-12-30T23:24:31.197+00:00  (repetido 17:33–17:43 CST)
-```
-
-**Acción requerida:** ejecutar **una vez** `fleet-comm-unblock.sh` @ `2590649` (incluye sync Python fleet + unit venv). Luego repetir ventana D (30 min) y G/H sin SSH.
-
-**OTA:** `65544080` completed — no encolar OTA duplicadas.
+**HQ muestreo 18:00–18:03 CST:** `online=false`, HB sin cambios.
 
 ## Veredicto
 
 | | |
 |--|--|
-| **`TC_LAB_FLEET_OPERATIONAL_STABLE`** | **PENDIENTE** — implementación estable en git; falta D+F+H tras unblock único en LAB-005 |
+| **`TC_LAB_FLEET_OPERATIONAL_STABLE`** | **PENDIENTE** — A, C, G, H cumplidos; falta **D** (30 min HB automáticos) y **E/F** (reboot). No usar botones Diag/OTA/8 LAN en dashboard salvo prueba acotada. |
+
+**Siguiente paso:** confirmar timer estable (`fleet-comm-unblock.sh` si HB >6 min sin actualizar), observar **30 min** solo HQ, luego ventana reboot E–F.

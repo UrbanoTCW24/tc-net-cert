@@ -25,6 +25,16 @@ def _post_check() -> dict:
     return {}
 
 
+def _refresh_management_mac() -> None:
+    try:
+        from tc_net_cert.config.loader import default_config_path
+        from tc_net_cert.network.management import ensure_management_mac_in_config
+
+        ensure_management_mac_in_config(default_config_path())
+    except Exception:
+        pass
+
+
 def run_once() -> dict:
     summary: dict = {"ok": True, "steps": []}
     reg = register_fleet_agent()
@@ -32,6 +42,7 @@ def run_once() -> dict:
     if not reg.get("ok"):
         summary["ok"] = False
 
+    _refresh_management_mac()
     report = _post_check()
     if not report and reg.get("ok"):
         report = {
@@ -51,10 +62,20 @@ def run_once() -> dict:
             cmd_id = str(cmd.get("id") or "")
             kind = str(cmd.get("kind") or "")
             payload = cmd.get("payload") or {}
-            if kind == "ota_update":
-                from tc_net_cert.fleet.idle_guard import station_idle_for_ota
+            from tc_net_cert.fleet.idle_guard import station_idle_for_ota, station_operational_for_network_change
 
+            if kind in {"ota_update", "fleet_sync_modules"}:
                 idle, reason = station_idle_for_ota()
+                if not idle:
+                    complete_command(
+                        cmd_id,
+                        ok=False,
+                        result={"deferred": True},
+                        error=reason,
+                    )
+                    continue
+            if kind == "lan_autoconfig":
+                idle, reason = station_operational_for_network_change()
                 if not idle:
                     complete_command(
                         cmd_id,

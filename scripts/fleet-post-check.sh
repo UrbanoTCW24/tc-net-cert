@@ -106,14 +106,27 @@ runs = Path("/var/lib/tc-net-cert/runs")
 if runs.is_dir():
     out["pending_runs_local"] = sum(1 for p in runs.iterdir() if p.is_dir())
 
-import subprocess
-r = subprocess.run(
-    ["systemctl", "is-active", "tc-net-cert-fleet-agent.service"],
-    capture_output=True,
-    text=True,
-)
-out["fleet_agent_active"] = r.stdout.strip() == "active" or r.returncode == 0
+try:
+    from tc_net_cert.fleet.fleet_agent_status import build_fleet_agent_status
 
-out["ok"] = bool(out["station_code"] and out["app_version"] and out["ota_ready"])
+    out.update(build_fleet_agent_status())
+except Exception:
+    import subprocess
+    r = subprocess.run(
+        ["systemctl", "is-active", "tc-net-cert-fleet-agent.timer"],
+        capture_output=True,
+        text=True,
+    )
+    out["fleet_agent_timer_active"] = r.stdout.strip() == "active"
+    out["fleet_agent_active"] = out["fleet_agent_timer_active"]
+
+try:
+    from tc_net_cert.fleet.identity_inspect import build_identity_report
+
+    out.update(build_identity_report())
+except Exception:
+    pass
+
+out["ok"] = bool(out.get("station_code") and out.get("app_version") and out.get("ota_ready"))
 print(json.dumps(out, ensure_ascii=False))
 PY

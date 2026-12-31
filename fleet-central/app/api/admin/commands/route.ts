@@ -62,8 +62,23 @@ export async function POST(req: NextRequest) {
   const targetVersion = String(payload.version || "");
   const created: { id: string; station_code: string }[] = [];
   const skipped: { station_code: string; reason: string }[] = [];
+  const protectedStations = (process.env.FLEET_OTA_PROTECTED_STATIONS || "LAB-005")
+    .split(",")
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
 
   for (const code of stationCodes) {
+    if (kind === "ota_update" && protectedStations.includes(code) && auth.role !== "admin") {
+      skipped.push({ station_code: code, reason: "estación_protegida_piloto" });
+      continue;
+    }
+    if (kind === "ota_update" && protectedStations.includes(code) && auth.role === "admin") {
+      const force = Boolean(body.allow_protected_ota);
+      if (!force) {
+        skipped.push({ station_code: code, reason: "estación_protegida_piloto_admin_force" });
+        continue;
+      }
+    }
     if (kind === "ota_update" && targetVersion) {
       const { data: agent } = await sb
         .from("fleet_station_agents")

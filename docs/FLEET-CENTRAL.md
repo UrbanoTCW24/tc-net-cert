@@ -45,7 +45,9 @@ Dashboard: clave `FLEET_ADMIN_API_KEY` en sesión del navegador → inventario �
 
 - Service role **solo** en Vercel (nunca en estaciones).
 - Estaciones: `Authorization: Bearer <agent_token>`.
-- Sin ejecución de shell arbitrario; `kind` ∈ `ota_update`, `lan_autoconfig`, `diagnostics`.
+- Sin ejecución de shell arbitrario; `kind` ∈ `ota_update`, `lan_autoconfig`, `diagnostics`, `identity_inspect`, `fleet_sync_modules`.
+- OTA en estaciones listadas en `FLEET_OTA_PROTECTED_STATIONS` (default `LAB-005`) requiere `allow_protected_ota: true` (admin).
+- Identidad (solo lectura): botón **ID** o `POST /api/admin/identity/compare` — véase `docs/CENTRALIZED-STATION-GOVERNANCE.md`.
 - OTA solo si no hay certificación activa (`/api/status`) ni lock de actualización.
 - Rollback: `apply-update.sh` existente ante fallo pip.
 

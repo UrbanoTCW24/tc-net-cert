@@ -90,6 +90,14 @@ function IconKind({ kind }: { kind: string }) {
       </svg>
     );
   }
+  if (kind === "identity_inspect") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <circle cx="12" cy="8" r="3" stroke={C.primary} strokeWidth="1.6" />
+        <path d="M6 20v-1a6 6 0 0112 0v1" stroke={stroke} strokeWidth="1.6" />
+      </svg>
+    );
+  }
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
       <circle cx="12" cy="12" r="8" stroke={stroke} strokeWidth="1.6" />
@@ -245,6 +253,41 @@ export default function FleetDashboard() {
     return audit.slice(start, start + AUDIT_PAGE_SIZE);
   }, [audit, auditPage]);
 
+  const compareIdentity = async (codes: string[], enqueueFirst: boolean) => {
+    if (enqueueFirst) {
+      const enq = await fetch("/api/admin/identity/compare", {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ station_codes: codes, enqueue: true }),
+      });
+      const enqData = await enq.json();
+      if (!enqData.ok) {
+        setMessage(enqData.error || "No se pudo encolar identity_inspect");
+        return;
+      }
+      setMessage(`identity_inspect encolado (${enqData.enqueued?.length || 0}). Espere ~2 min…`);
+      await new Promise((r) => setTimeout(r, 90000));
+    }
+    const res = await fetch("/api/admin/identity/compare", {
+      method: "POST",
+      headers: { ...headers(), "Content-Type": "application/json" },
+      body: JSON.stringify({ station_codes: codes, enqueue: false }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      setMessage(data.error || "Comparación falló");
+      return;
+    }
+    const critical = (data.findings || []).filter((f: { severity: string }) => f.severity === "critical");
+    const summary =
+      critical.length > 0
+        ? `Identidad: ${critical.length} hallazgo(s) crítico(s) — ver consola`
+        : `Identidad: sin duplicados críticos (${codes.join(", ")})`;
+    console.info("identity-compare", data);
+    setMessage(summary);
+    await refresh();
+  };
+
   const enqueue = async (codes: string[], kind: string, payload: Record<string, string> = {}) => {
     if (kind === "ota_update" && codes.length > 1) {
       if (!window.confirm(`¿Encolar OTA en ${codes.length} estaciones?`)) return;
@@ -364,6 +407,15 @@ export default function FleetDashboard() {
           <button type="button" style={btnPrimary} onClick={() => void refresh()} disabled={!keyTrimmed || loading}>
             {loading ? "Cargando…" : "Actualizar ahora"}
           </button>
+          <button
+            type="button"
+            style={btnGhost}
+            disabled={!keyTrimmed}
+            title="Encola identity_inspect en LAB-005 y LAB-006 y compara huellas"
+            onClick={() => void compareIdentity(["LAB-005", "LAB-006"], true)}
+          >
+            Conciliar 005+006
+          </button>
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.9rem", color: C.muted }}>
             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
             Auto cada 2 min
@@ -450,6 +502,15 @@ export default function FleetDashboard() {
                 </dl>
                 <p style={{ margin: 0, fontSize: "0.78rem", color: C.muted }}>HB: {formatHb(s.last_heartbeat_at)}</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+                  <button
+                    type="button"
+                    style={btnGhost}
+                    disabled={!keyTrimmed}
+                    onClick={() => void enqueue([s.station_code], "identity_inspect")}
+                    title="Huella, LAB/TOOL, hardware, LAN (solo lectura)"
+                  >
+                    ID
+                  </button>
                   <button
                     type="button"
                     style={btnGhost}

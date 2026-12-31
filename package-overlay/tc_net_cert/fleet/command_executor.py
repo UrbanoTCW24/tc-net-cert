@@ -35,23 +35,87 @@ def _apply_update(url: str, sha: str) -> dict:
     }
 
 
+def _run_json_module(module: str, *, timeout: int = 120) -> tuple[bool, dict, str]:
+    import sys
+
+    proc = subprocess.run(
+        [sys.executable, "-m", module],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    try:
+        line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")][-1]
+        data = json.loads(line)
+        return proc.returncode == 0, data if isinstance(data, dict) else {}, ""
+    except Exception as exc:
+        return False, {"raw": proc.stdout[-1500:]}, str(exc)
+
+
+def _run_fleet_post_check() -> tuple[bool, dict, str]:
+    script = Path("/opt/tc-net-cert/scripts/fleet-post-check.sh")
+    if not script.is_file():
+        bundled = Path(__file__).resolve().parents[1] / "ota" / "fleet-post-check.sh"
+        if bundled.is_file():
+            script = bundled
+        else:
+            return False, {}, "fleet-post-check.sh ausente"
+    proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=120)
+    try:
+        line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")][-1]
+        return proc.returncode == 0, json.loads(line), ""
+    except Exception as exc:
+        return False, {"raw": proc.stdout[-1500:]}, str(exc)
+
+
+def _merge_reports(*parts: dict) -> dict:
+    merged: dict = {}
+    for part in parts:
+        if isinstance(part, dict):
+            merged.update(part)
+    return merged
+
+
 def execute_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
     kind = (kind or "").strip().lower()
     payload = payload if isinstance(payload, dict) else {}
 
+    if kind == "identity_inspect":
+        ok, data, err = _run_json_module("tc_net_cert.fleet.identity_inspect")
+        return ok, data, err
+
     if kind == "diagnostics":
-        script = Path("/opt/tc-net-cert/scripts/fleet-post-check.sh")
+        id_ok, id_data, id_err = _run_json_module("tc_net_cert.fleet.identity_inspect")
+        post_ok, post_data, post_err = _run_fleet_post_check()
+        merged = _merge_reports(post_data, id_data)
+        if id_ok:
+            merged["identity_inspect_embedded"] = True
+        ok = bool(merged.get("ok")) or post_ok or id_ok
+        err = post_err or id_err
+        return ok, merged, err
+
+    if kind == "fleet_sync_modules":
+        from tc_net_cert.fleet.idle_guard import station_idle_for_ota
+
+        idle, reason = station_idle_for_ota()
+        if not idle:
+            return False, {"deferred": True}, reason
+        script = Path("/opt/tc-net-cert/scripts/fleet-comm-unblock.sh")
         if not script.is_file():
-            return False, {}, "fleet-post-check.sh ausente"
-        proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=120)
-        try:
-            line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")][-1]
-            return proc.returncode == 0, json.loads(line), ""
-        except Exception as exc:
-            return False, {"raw": proc.stdout[-1500:]}, str(exc)
+            return False, {}, "fleet-comm-unblock.sh ausente"
+        import os
+
+        env = {**os.environ, "TC_FLEET_SYNC_ONLY": "1"}
+        proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=300, env=env)
+        ok = proc.returncode == 0
+        return ok, {"sync_only": True, "exit_code": proc.returncode, "stdout_tail": proc.stdout[-1500:]}, (
+            "" if ok else "fleet_sync_modules falló"
+        )
 
     if kind == "lan_autoconfig":
-        idle, reason = station_idle_for_ota()
+        from tc_net_cert.fleet.idle_guard import station_operational_for_network_change
+
+        idle, reason = station_operational_for_network_change()
         if not idle:
             return False, {"deferred": True}, reason
 

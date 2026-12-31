@@ -25,9 +25,38 @@ def certification_running(*, panel_url: str = "http://127.0.0.1:8080/api/status"
         return False
 
 
+def _identity_blocks_fleet_commands() -> tuple[bool, str]:
+    try:
+        from tc_net_cert.fleet.identity_inspect import build_identity_report
+
+        report = build_identity_report()
+    except Exception:
+        return True, "estado de identidad desconocido"
+    code = str(report.get("station_code") or "").strip().upper()
+    if not code or code in ("LAB-XX", "LAB-UNKNOWN"):
+        return True, "estado de identidad desconocido"
+    conflicts = report.get("identity_conflicts") or []
+    for item in conflicts:
+        text = str(item)
+        if text.startswith("lab_id_mismatch") or text == "fingerprint_missing":
+            return True, f"conflicto de identidad: {text}"
+    return False, ""
+
+
 def station_idle_for_ota() -> tuple[bool, str]:
     if update_lock_active():
         return False, "actualización en curso"
     if certification_running():
         return False, "certificación activa"
+    blocked, reason = _identity_blocks_fleet_commands()
+    if blocked:
+        return False, reason
+    return True, ""
+
+
+def station_operational_for_network_change() -> tuple[bool, str]:
+    """LAN autoconfig y cambios destructivos de red."""
+    idle, reason = station_idle_for_ota()
+    if not idle:
+        return idle, reason
     return True, ""
