@@ -145,8 +145,6 @@ def execute_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
         return ok, merged, err
 
     if kind == "fleet_sync_modules":
-        from tc_net_cert.fleet.idle_guard import station_idle_for_ota
-
         idle, reason = station_idle_for_ota()
         if not idle:
             return False, {"deferred": True}, reason

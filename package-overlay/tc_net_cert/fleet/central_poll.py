@@ -41,6 +41,25 @@ def _refresh_management_mac() -> None:
         pass
 
 
+def _run_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
+    """Aplica las guardas de estación y ejecuta; puede lanzar (lo captura run_once)."""
+    if kind in {"ota_update", "fleet_sync_modules"}:
+        from tc_net_cert.fleet.idle_guard import station_idle_for_ota
+
+        idle, reason = station_idle_for_ota()
+        if not idle:
+            return False, {"deferred": True}, reason
+    if kind == "lan_autoconfig":
+        from tc_net_cert.fleet.idle_guard import station_operational_for_network_change
+
+        idle, reason = station_operational_for_network_change()
+        if not idle:
+            return False, {"deferred": True}, reason
+    from tc_net_cert.fleet.command_executor import execute_command
+
+    return execute_command(kind, payload)
+
+
 def run_once() -> dict:
     summary: dict = {"ok": True, "steps": []}
     reg = register_fleet_agent()
@@ -77,31 +96,13 @@ def run_once() -> dict:
             cmd_id = str(cmd.get("id") or "")
             kind = str(cmd.get("kind") or "")
             payload = cmd.get("payload") or {}
-            from tc_net_cert.fleet.idle_guard import station_idle_for_ota, station_operational_for_network_change
-
-            if kind in {"ota_update", "fleet_sync_modules"}:
-                idle, reason = station_idle_for_ota()
-                if not idle:
-                    complete_command(
-                        cmd_id,
-                        ok=False,
-                        result={"deferred": True},
-                        error=reason,
-                    )
-                    continue
-            if kind == "lan_autoconfig":
-                idle, reason = station_operational_for_network_change()
-                if not idle:
-                    complete_command(
-                        cmd_id,
-                        ok=False,
-                        result={"deferred": True},
-                        error=reason,
-                    )
-                    continue
-            from tc_net_cert.fleet.command_executor import execute_command
-
-            ok, result, err = execute_command(kind, payload)
+            try:
+                ok, result, err = _run_command(kind, payload)
+            except Exception as exc:
+                # Sin este complete, el comando queda en "leased" y HQ nunca ve el error.
+                ok = False
+                result = {"exception": type(exc).__name__}
+                err = f"{type(exc).__name__}: {exc}"
             complete_command(cmd_id, ok=ok, result=result, error=err)
             summary["steps"].append({"executed": cmd_id, "kind": kind, "ok": ok})
             if ok and isinstance(result, dict) and str(result.get("app_version") or "").strip():
