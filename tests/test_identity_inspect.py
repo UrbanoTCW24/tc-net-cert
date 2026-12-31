@@ -47,3 +47,9 @@ def test_main_prints_json(capsys):
         ii.main()
     out = capsys.readouterr().out.strip()
     assert json.loads(out)["ok"] is True
+
+
+def test_unreadable_supabase_env_is_treated_as_missing():
+    with mock.patch.object(ii.Path, "read_text", side_effect=PermissionError(13, "Permission denied")):
+        assert ii._release_manifest_from_env() == ""
+        assert ii._fleet_central_configured() is False

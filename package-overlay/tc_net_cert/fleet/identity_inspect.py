@@ -95,11 +95,17 @@ def _fleet_agent_safe() -> dict[str, Any]:
     }
 
 
+def _supabase_env_lines() -> list[str]:
+    """Vacío si falta o no se puede leer (solo root tiene acceso)."""
+    try:
+        text = Path("/root/.config/tc-net-cert/supabase.env").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    return text.splitlines()
+
+
 def _release_manifest_from_env() -> str:
-    env = Path("/root/.config/tc-net-cert/supabase.env")
-    if not env.is_file():
-        return ""
-    for line in env.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in _supabase_env_lines():
         stripped = line.strip()
         if stripped.startswith("release_manifest_url="):
             return stripped.split("=", 1)[1].strip()
@@ -107,10 +113,7 @@ def _release_manifest_from_env() -> str:
 
 
 def _fleet_central_configured() -> bool:
-    env = Path("/root/.config/tc-net-cert/supabase.env")
-    if not env.is_file():
-        return False
-    for line in env.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in _supabase_env_lines():
         if line.strip().startswith("fleet_central_url="):
             return bool(line.split("=", 1)[1].strip())
     return False
