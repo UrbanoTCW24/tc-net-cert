@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -44,38 +43,6 @@ def _merge_nonempty(base: dict, overlay: dict) -> dict:
     return out
 
 
-def _run_post_check_script() -> tuple[dict, str]:
-    """Ejecuta fleet-post-check; devuelve (json, error). Nunca lanza."""
-    script = Path("/opt/tc-net-cert/scripts/fleet-post-check.sh")
-    if not script.is_file():
-        bundled = Path(__file__).resolve().parents[1] / "ota" / "fleet-post-check.sh"
-        script = bundled if bundled.is_file() else script
-    if not script.is_file():
-        return {}, "fleet-post-check.sh ausente"
-    try:
-        proc = subprocess.run(
-            ["bash", str(script)],
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-    except Exception as exc:
-        return {}, str(exc)[:120]
-    err = ""
-    if proc.returncode != 0:
-        err = (proc.stderr or proc.stdout or f"exit {proc.returncode}")[-200:]
-    for line in reversed(proc.stdout.splitlines()):
-        line = line.strip()
-        if line.startswith("{"):
-            try:
-                data = json.loads(line)
-                if isinstance(data, dict):
-                    return data, err
-            except json.JSONDecodeError:
-                continue
-    return {}, err or "sin JSON en stdout"
-
-
 def _baseline_report() -> dict[str, Any]:
     ident = _read_json(IDENTITY_PATH)
     agent = _read_json(AGENT_STATE_PATH)
@@ -107,6 +74,7 @@ def _telemetry_complete(report: dict) -> bool:
 
 
 def build_heartbeat_report() -> dict[str, Any]:
+    """No llamar aquí a fleet-post-check.sh: ese script ejecuta este módulo (bucle infinito)."""
     report = _baseline_report()
     errors: list[str] = []
 
@@ -116,11 +84,6 @@ def build_heartbeat_report() -> dict[str, Any]:
         report = _merge_nonempty(report, build_identity_report())
     except Exception as exc:
         errors.append(f"identity_inspect:{exc!s}"[:80])
-
-    script_data, script_err = _run_post_check_script()
-    if script_err and not script_data:
-        errors.append(f"post_check:{script_err}"[:120])
-    report = _merge_nonempty(report, script_data)
 
     report["app_version"] = str(report.get("app_version") or __version__)
     report["installed_version"] = report["app_version"]

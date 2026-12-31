@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/). Versión en `
 
 ## [Unreleased]
 
+## [1.3.11] - 2026-12-31
+
+### Fixed
+- **Memoria agotada en estaciones:** `heartbeat_report` y `fleet-post-check.sh` se llamaban entre sí sin fin en cada poll. Afecta a la 1.3.10 y a las estaciones sincronizadas con `fleet-comm-unblock.sh` antes de esta versión.
+
+[1.3.11]: https://github.com/UrbanoTCW24/tc-net-cert/compare/v1.3.10...v1.3.11
+
 ## [1.3.10] - 2026-12-30
 
 ### Fixed
