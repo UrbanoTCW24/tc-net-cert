@@ -18,7 +18,7 @@ SITE="$("${PREFIX}/venv/bin/python3" -c "import site; print(site.getsitepackages
 DEST="${SITE}/tc_net_cert"
 curl -fsSL "${RAW}/scripts/fleet-post-check.sh" -o "${PREFIX}/scripts/fleet-post-check.sh"
 chmod 755 "${PREFIX}/scripts/fleet-post-check.sh"
-for rel in fleet/central_poll.py fleet/central_client.py fleet/command_executor.py fleet/identity_inspect.py fleet/fleet_agent_status.py fleet/idle_guard.py; do
+for rel in fleet/central_poll.py fleet/central_client.py fleet/command_executor.py fleet/identity_inspect.py fleet/fleet_agent_status.py fleet/idle_guard.py fleet/heartbeat_report.py fleet/agent_register.py; do
   curl -fsSL "${RAW}/package-overlay/tc_net_cert/${rel}" -o "${DEST}/${rel}.new"
   mv "${DEST}/${rel}.new" "${DEST}/${rel}"
   echo "OK ${rel}"

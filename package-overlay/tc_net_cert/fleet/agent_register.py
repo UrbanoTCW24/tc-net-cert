@@ -194,6 +194,7 @@ def register_fleet_agent(
     return {
         "ok": bool(station_code),
         "station_code": station_code,
+        "installed_version": __version__,
         "tool_number": tool_number,
         "config_updated": station_result.get("config_updated"),
         "manifest": manifest_result,

@@ -10,6 +10,9 @@ type Station = {
   bench_layout: string;
   port_count: number;
   online: boolean;
+  connection_status?: "ONLINE" | "TELEMETRIA_INCOMPLETA" | "OFFLINE";
+  telemetry_ok?: boolean;
+  release_manifest_url?: string;
   last_heartbeat_at: string | null;
   management_mac: string;
 };
@@ -459,18 +462,27 @@ export default function FleetDashboard() {
                       TOOL: {s.tool_number || "—"}
                     </p>
                   </div>
-                  <span
-                    style={{
-                      padding: "4px 10px",
-                      borderRadius: 20,
-                      fontSize: "0.75rem",
-                      fontWeight: 700,
-                      background: s.online ? C.successBg : C.dangerBg,
-                      color: s.online ? C.success : C.danger,
-                    }}
-                  >
-                    {s.online ? "ONLINE" : "OFFLINE"}
-                  </span>
+                  {(() => {
+                    const conn =
+                      s.connection_status || (s.online ? "ONLINE" : "OFFLINE");
+                    const warn = conn === "TELEMETRIA_INCOMPLETA";
+                    const ok = conn === "ONLINE";
+                    return (
+                      <span
+                        style={{
+                          padding: "4px 10px",
+                          borderRadius: 20,
+                          fontSize: "0.7rem",
+                          fontWeight: 700,
+                          background: ok ? C.successBg : warn ? C.warningBg : C.dangerBg,
+                          color: ok ? C.success : warn ? C.warning : C.danger,
+                        }}
+                        title={warn ? "Heartbeat reciente pero telemetría incompleta" : undefined}
+                      >
+                        {conn}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <dl
                   style={{

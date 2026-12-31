@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mergeAgentTelemetry } from "@/lib/agent-telemetry";
 import { hashAgentToken } from "@/lib/crypto";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
@@ -39,16 +40,38 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "token no coincide; re-enrolar con HQ" }, { status: 403 });
   }
 
+  const report = (body.report || {}) as Record<string, unknown>;
+  const { data: prev } = await sb
+    .from("fleet_station_agents")
+    .select("tool_number, installed_version, bench_layout, port_count, management_mac")
+    .eq("station_code", station)
+    .maybeSingle();
+
+  const merged = mergeAgentTelemetry(prev, {
+    ...report,
+    tool_number: body.tool_number,
+    installed_version: body.installed_version,
+    bench_layout: report.bench_layout,
+    port_count: report.port_count,
+    management_mac: report.management_mac,
+  });
+
+  const enriched = {
+    ...report,
+    registry_station_code: station,
+    telemetry_ok: merged.telemetry_ok,
+  };
+
   const row = {
     station_code: station,
     install_fingerprint: fp,
     token_hash: hash,
-    tool_number: String(body.tool_number || ""),
-    installed_version: String(body.installed_version || ""),
-    bench_layout: String(body.bench_layout || ""),
-    port_count: Number(body.port_count || 0),
-    management_mac: String(body.management_mac || ""),
-    last_report: body.report || {},
+    tool_number: merged.tool_number,
+    installed_version: merged.installed_version,
+    bench_layout: merged.bench_layout,
+    port_count: merged.port_count,
+    management_mac: merged.management_mac,
+    last_report: enriched,
     last_heartbeat_at: new Date().toISOString(),
     online: true,
     revoked_at: null,

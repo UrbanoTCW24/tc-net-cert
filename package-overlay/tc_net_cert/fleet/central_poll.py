@@ -11,6 +11,12 @@ from tc_net_cert.fleet.central_client import central_url, complete_command, enro
 
 
 def _post_check() -> dict:
+    try:
+        from tc_net_cert.fleet.heartbeat_report import build_heartbeat_report
+
+        return build_heartbeat_report()
+    except ImportError:
+        pass
     script = Path("/opt/tc-net-cert/scripts/fleet-post-check.sh")
     if not script.is_file():
         return {}
@@ -45,9 +51,18 @@ def run_once() -> dict:
     _refresh_management_mac()
     report = _post_check()
     if not report and reg.get("ok"):
+        try:
+            from tc_net_cert.version import __version__
+
+            ver = __version__
+        except Exception:
+            ver = ""
         report = {
             "station_code": reg.get("station_code"),
-            "app_version": reg.get("ota_offer_version") or "",
+            "app_version": ver,
+            "installed_version": ver,
+            "tool_number": reg.get("tool_number") or "",
+            "telemetry_ok": False,
         }
 
     if central_url():
