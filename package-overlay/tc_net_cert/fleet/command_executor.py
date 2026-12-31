@@ -10,6 +10,56 @@ from tc_net_cert.fleet.idle_guard import station_idle_for_ota
 from tc_net_cert.fleet.manifest_verify import fetch_manifest, verify_offer
 
 CONFIG_PATH = Path("/etc/tc-net-cert/config.yaml")
+_RAW_REF = "release/1.3.3"
+_RAW_BASE = f"https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/{_RAW_REF}"
+
+
+def _fleet_sync_modules_inline() -> dict:
+    """Pull fleet telemetry modules from GitHub raw (no bash unblock)."""
+    import os
+    import site
+    import urllib.request
+
+    prefix = Path(os.environ.get("TC_NET_CERT_PREFIX", "/opt/tc-net-cert"))
+    ref = os.environ.get("TC_NET_CERT_RAW_REF", _RAW_REF).strip() or _RAW_REF
+    base = f"https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/{ref}"
+    dest = Path(site.getsitepackages()[0]) / "tc_net_cert"
+    py_files = (
+        "fleet/central_poll.py",
+        "fleet/central_client.py",
+        "fleet/command_executor.py",
+        "fleet/identity_inspect.py",
+        "fleet/fleet_agent_status.py",
+        "fleet/idle_guard.py",
+        "fleet/heartbeat_report.py",
+        "fleet/agent_register.py",
+    )
+    synced: list[str] = []
+    errors: list[str] = []
+    for rel in py_files:
+        url = f"{base}/package-overlay/tc_net_cert/{rel}"
+        target = dest / rel
+        try:
+            with urllib.request.urlopen(url, timeout=45) as resp:
+                data = resp.read()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            synced.append(rel)
+        except Exception as exc:
+            errors.append(f"{rel}:{exc!s}"[:80])
+    scripts = prefix / "scripts"
+    scripts.mkdir(parents=True, exist_ok=True)
+    for name in ("fleet-post-check.sh", "fleet-comm-unblock.sh"):
+        try:
+            url = f"{base}/scripts/{name}"
+            with urllib.request.urlopen(url, timeout=45) as resp:
+                (scripts / name).write_bytes(resp.read())
+            (scripts / name).chmod(0o755)
+            synced.append(f"scripts/{name}")
+        except Exception as exc:
+            errors.append(f"{name}:{exc!s}"[:80])
+    ok = bool(synced) and not errors
+    return {"sync_only": True, "synced": synced, "errors": errors, "ok": ok}
 
 
 def _apply_update(url: str, sha: str) -> dict:
@@ -100,21 +150,9 @@ def execute_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
         idle, reason = station_idle_for_ota()
         if not idle:
             return False, {"deferred": True}, reason
-        script = Path("/opt/tc-net-cert/scripts/fleet-comm-unblock.sh")
-        if not script.is_file():
-            return False, {}, "fleet-comm-unblock.sh ausente"
-        import os
-
-        env = {
-            **os.environ,
-            "TC_FLEET_SYNC_ONLY": "1",
-            "TC_NET_CERT_RAW_REF": os.environ.get("TC_NET_CERT_RAW_REF", "release/1.3.3"),
-        }
-        proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=300, env=env)
-        ok = proc.returncode == 0
-        return ok, {"sync_only": True, "exit_code": proc.returncode, "stdout_tail": proc.stdout[-1500:]}, (
-            "" if ok else "fleet_sync_modules falló"
-        )
+        outcome = _fleet_sync_modules_inline()
+        ok = bool(outcome.get("ok"))
+        return ok, outcome, "" if ok else "fleet_sync_modules falló"
 
     if kind == "lan_autoconfig":
         from tc_net_cert.fleet.idle_guard import station_operational_for_network_change
