@@ -1,5 +1,7 @@
 # TC-LAB Fleet Central — enrolamiento e instalación
 
+> **¿PC nueva?** Use la guía actual: [INSTALAR-UBUNTU.md](INSTALAR-UBUNTU.md). Este documento se conserva como referencia y cita versiones antiguas.
+
 ## URL productiva
 
 - **Dashboard:** https://fleet-central-seven.vercel.app  

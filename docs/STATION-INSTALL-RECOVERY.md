@@ -1,5 +1,7 @@
 # TC-NET-CERT — Instalación y recuperación oficial (estaciones)
 
+> **¿PC nueva?** Use la guía actual: [INSTALAR-UBUNTU.md](INSTALAR-UBUNTU.md). Este documento se conserva como referencia y cita versiones antiguas.
+
 Kit oficial en GitHub: `provision/`, `scripts/`, plantillas `provision/config_*lan.yaml.example`.  
 Versión **1.3.4** hotfix LAN (no reemplaza `v1.3.3` en GitHub). Rama `release/1.3.3`; **main** conserva manifiesto flota hasta cierre piloto.
 

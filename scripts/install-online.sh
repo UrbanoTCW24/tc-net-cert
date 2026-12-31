@@ -6,6 +6,7 @@
 # Variables opcionales:
 #   TC_NET_CERT_REPO=UrbanoTCW24/tc-net-cert
 #   TC_NET_CERT_TAG=v1.2.0          (si vacío, lee release/fleet-manifest.json en main)
+#   TC_NET_CERT_WHEEL_SHA256=<sha>  (con TC_NET_CERT_TAG: verifica el wheel descargado)
 #   TC_NET_CERT_LAYOUT=4lan|8lan|auto
 #   TC_NET_CERT_STATION=LAB-003
 #   TC_NET_CERT_INSTALL_TAR=<url>   (kit .tar.gz de GitHub Releases; omite clonar fuentes)
@@ -76,7 +77,7 @@ else
     else
         VERSION="${TAG#v}"
         WHEEL_URL=""
-        WHEEL_SHA=""
+        WHEEL_SHA="${TC_NET_CERT_WHEEL_SHA256:-}"
         log "Versión fijada: ${TAG}"
     fi
 

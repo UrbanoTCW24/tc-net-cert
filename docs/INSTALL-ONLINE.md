@@ -1,5 +1,7 @@
 # Instalar en otra PC (enlace + un comando)
 
+> **¿PC nueva?** Use la guía actual: [INSTALAR-UBUNTU.md](INSTALAR-UBUNTU.md). Este documento se conserva como referencia y cita versiones antiguas.
+
 Guía ampliada (4/8 LAN, OTA, bancos, recuperación): **`docs/STATION-INSTALL-RECOVERY.md`**.
 
 PC **Ubuntu/Debian** con Internet, usuario con `sudo`. No hace falta USB si puede bajar desde GitHub.

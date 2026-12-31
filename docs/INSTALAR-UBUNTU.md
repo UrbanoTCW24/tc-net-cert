@@ -1,184 +1,125 @@
-# Instalar TECHCORP LAB en otra PC (Ubuntu)
+# Instalar TECHCORP LAB en una PC con Ubuntu
 
-Guía para operadores. PC limpia o ya usada, con **sudo** e **Internet**.
+Guía única para PC nuevas. Instala siempre **la última versión publicada**, crea el panel local y registra la estación en Fleet Central.
 
----
+> El `release/1.3.3` de los enlaces es el **nombre de la rama** de publicación, no la versión que se instala.
 
-## Requisitos
+## 1. Antes de empezar
 
-| Ítem | Detalle |
-|------|---------|
-| SO | Ubuntu 22.04 / 24.04 / 26.04 (Debian similar) |
-| Red | Internet para descargar el wheel (~300 KB) |
-| Usuario | Puede usar `sudo` |
-| Puerto panel | `http://127.0.0.1:8080/` (solo en la PC; no expone a la LAN por defecto) |
-| Después | Editar MACs en config; opcional `supabase.env` para nube |
+- **Ubuntu 24.04 o posterior.** En 22.04 no funciona: trae Python 3.10 y se necesita 3.12.
+- **Instalación limpia de Ubuntu, no un disco clonado.** Dos PC clonadas comparten nombre y a veces identidad, y se confunden en Fleet.
+- Internet y un usuario con `sudo`.
+- El archivo **`supabase.env`**, que entrega HQ por un medio privado. Contiene credenciales: no lo suba a GitHub ni lo envíe por chat.
 
----
-
-## Método A — Kit desde GitHub (recomendado hoy, release v1.2.0)
-
-No hace falta clonar el repo. En la **PC nueva**:
+Ponga a cada PC un nombre propio (cambie `lab-007` por el que corresponda):
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y curl ca-certificates
-
-mkdir -p ~/tc-kit
-cd ~/tc-kit
-
-curl -fsSL -o tc_net_cert-1.2.0-py3-none-any.whl \
-  https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.2.0/tc_net_cert-1.2.0-py3-none-any.whl
-
-curl -fsSL -o repo.tar.gz \
-  https://github.com/UrbanoTCW24/tc-net-cert/archive/refs/tags/v1.2.0.tar.gz
-
-tar -xzf repo.tar.gz
-cp -a tc-net-cert-1.2.0/provision tc-net-cert-1.2.0/scripts .
-cp tc_net_cert-1.2.0-py3-none-any.whl .
-
-chmod +x provision/*.sh scripts/*.sh
-
-sudo TC_NET_CERT_LAYOUT=4lan bash provision/install-station.sh
+sudo hostnamectl set-hostname lab-007
 ```
 
-- **`TC_NET_CERT_LAYOUT=4lan`** → banco A (4 LAN). Para 8 LAN: `8lan`. Sin variable: detección automática.
-- Al final debe decir: `Instalación lista` y `Panel: http://127.0.0.1:8080/`.
+## 2. Instalar
 
-### Comprobar
+**Paso 1.** Prepare la PC:
 
 ```bash
-/opt/tc-net-cert/venv/bin/python3 -c "from tc_net_cert.version import __version__; print(__version__)"
-systemctl is-active tc-net-cert-web.service
-curl -s -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:8080/
+sudo apt update && sudo apt install -y curl
 ```
 
-Esperado: `1.2.0`, `active`, `HTTP 200`.
-
----
-
-## Método B — Si ya tienes el repo en la PC (como LAB-002)
+**Paso 2.** Copie `supabase.env` a su sitio. Ajuste la ruta si no está en Descargas:
 
 ```bash
-cd ~/tc-net-cert-dev
-bash scripts/assemble-install-kit.sh ~/tc-kit
-sudo TC_NET_CERT_LAYOUT=4lan bash ~/tc-kit/provision/install-station.sh
+sudo install -D -m 600 ~/Descargas/supabase.env /root/.config/tc-net-cert/supabase.env
 ```
 
-O directo (wheel en `dist/`):
+**Paso 3.** Instale. Tarda unos minutos:
 
 ```bash
-cd ~/tc-net-cert-dev
-sudo TC_NET_CERT_LAYOUT=4lan bash provision/install-station.sh
+curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/install-lab-from-github.sh | sudo bash
 ```
 
-> **No uses `/tmp/tc-kit` con sudo y luego scripts como usuario** — queda sin permiso de escritura. Usa `~/tc-kit`.
+Debe terminar con `LISTO: LAB-NNN con la versión X.Y.Z, enrolada en Fleet Central`. El número de estación lo asigna el sistema. Después borre la copia de `supabase.env` de Descargas y del USB.
 
----
+El instalador detecta si la PC tiene 4 u 8 puertos LAN. Para fijarlo, use `sudo TC_NET_CERT_LAYOUT=8lan bash` (o `4lan`) en lugar de `sudo bash`.
 
-## Método C — Una línea (cuando esté publicado en GitHub `main`)
+## 3. Comprobar
 
-Tras `git push` del script `install-online.sh`:
+En la PC:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/main/scripts/install-online.sh | \
-  sudo TC_NET_CERT_LAYOUT=4lan bash
+/opt/tc-net-cert/venv/bin/pip show tc-net-cert | grep Version; systemctl is-active tc-net-cert-web.service tc-net-cert-fleet-agent.timer; curl -s -o /dev/null -w "panel HTTP %{http_code}\n" http://127.0.0.1:8080/
 ```
 
-Si da **404**, el script aún no está en GitHub → use el **Método A**.
+Debe mostrar la versión, `active` dos veces y `panel HTTP 200`.
 
-### Releases futuros (v1.2.1+)
+En [Fleet Central](https://fleet-central-seven.vercel.app), en unos 5 minutos:
 
-Podrá existir un solo archivo:
+1. La estación aparece **ONLINE** con la misma versión.
+2. Pulse **Diag**: debe quedar `completed` y sin error.
+
+## 4. Configurar la estación
+
+1. Abra `http://127.0.0.1:8080/` en esa PC y compruebe la estación (`LAB-NNN`), la herramienta (`TOOL-NNN`) y los puertos LAN.
+2. Ponga el nombre del operador en `operator:`
+
+   ```bash
+   sudo nano /etc/tc-net-cert/config.yaml
+   ```
+
+3. Si los puertos no coinciden con los bancos, use **8 LAN** en Fleet Central, o en la PC:
+
+   ```bash
+   sudo /opt/tc-net-cert/venv/bin/python3 /opt/tc-net-cert/scripts/configure-8lan.py --yes
+   ```
+
+4. Las claves de los portales ONT/EMTA van en `/root/.config/tc-net-cert/portals.yaml`. Hay un ejemplo en [profiles/portals.example.yaml](../profiles/portals.example.yaml).
+5. Aplique los cambios:
+
+   ```bash
+   sudo systemctl restart tc-net-cert-web.service
+   ```
+
+## 5. Actualizar después
+
+**Desde Fleet Central, sin tocar la PC:** botón **OTA**, una sola vez, y esperar entre 2 y 5 minutos. No debe haber una certificación en curso.
+
+| Botón | Para qué sirve |
+|-------|----------------|
+| **OTA** | Instala la última versión |
+| **Sync** | Repara el agente de Fleet; no cambia la versión |
+| **Diag** | Comprueba el estado de la estación |
+| **ID** | Muestra la identidad de la estación (solo lectura) |
+| **8 LAN** | Reasigna los puertos |
+
+Con varias estaciones, actualice primero una, compruebe que sigue estable y continúe con las demás. LAB-005 está protegida: requiere autorización de HQ.
+
+## 6. Si algo falla
+
+| Síntoma | Qué hacer |
+|---------|-----------|
+| `Falta …/supabase.env` | Repita el paso 2 de la instalación |
+| `Se necesita Python 3.12` | Actualice a Ubuntu 24.04 o posterior |
+| Se cortó Internet a mitad | Repita el paso 3: conserva la configuración |
+| La estación sale OFFLINE o las órdenes dicen "Sin respuesta del agente" | Use la reparación de abajo |
+| Un OTA o Sync sale `failed` | En Fleet, pulse el texto de la columna Error para ver el motivo |
+| La versión es **1.3.9** o **1.3.10** | Use la reparación y luego OTA: esas dos versiones tienen fallos conocidos |
+| Ubuntu avisa de memoria llena | Compruebe que la versión es 1.3.11 o posterior; si no, repare y actualice |
+
+**Reparación del agente.** Primero pulse **Cancelar cola** en Fleet Central y después, en la PC:
 
 ```bash
-curl -fsSL -o kit.tar.gz \
-  https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.2.1/tc-net-cert-install-1.2.1.tar.gz
-mkdir -p ~/tc-kit && tar -xzf kit.tar.gz -C ~/tc-kit
-sudo TC_NET_CERT_LAYOUT=4lan bash ~/tc-kit/provision/install-station.sh
+curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/fleet-comm-unblock.sh | sudo bash
 ```
 
-En **v1.2.0** ese `.tar.gz` **no existe** (solo el `.whl`).
+Debe terminar con `Listo`. No cambia la versión, la identidad ni los resultados guardados.
 
----
-
-## Después de instalar (todas las PCs)
-
-### 1. Configuración de red del banco
+**Registros para pedir ayuda** (no contienen contraseñas):
 
 ```bash
-sudo nano /etc/tc-net-cert/config.yaml
+sudo tail -n 30 /var/lib/tc-net-cert/last-update.log; sudo tail -n 5 /var/log/tc-net-cert/fleet-poll.log | cut -c1-500
 ```
 
-- `station:` identificador (ej. `LAB-003` o dejar que Supabase asigne en versión futura).
-- `operator:` nombre del operador.
-- `ports:` MAC reales de **LAN1–LAN4** (u 8 en banco dual).
+## 7. Para HQ: publicar una versión
 
-Ver MACs:
-
-```bash
-ip -o link show | grep -v lo
-```
-
-### 2. Portal del módem (contraseñas)
-
-```bash
-mkdir -p ~/.config/tc-net-cert
-cp /ruta/al/repo/profiles/portals.example.yaml ~/.config/tc-net-cert/portals.yaml
-chmod 600 ~/.config/tc-net-cert/portals.yaml
-```
-
-Editar hosts/usuarios/claves por modelo (CG-2200, ONT, etc.).
-
-### 3. Supabase (corridas en nube + LAB-NNN automático)
-
-Solo HQ entrega el archivo (no va en USB pública):
-
-```bash
-sudo install -m 600 supabase.env /root/.config/tc-net-cert/supabase.env
-```
-
-Requisito en proyecto Supabase: SQL de `docs/supabase/` (`lab_stations.sql`, `lab_certification_runs.sql`).
-
-Registro manual (versión con overlay / futura):
-
-```bash
-sudo /opt/tc-net-cert/venv/bin/python3 -m tc_net_cert.cli.app register-station
-```
-
-### 4. Verificación
-
-```bash
-sudo /opt/tc-net-cert/venv/bin/python3 -m tc_net_cert.cli.app doctor
-```
-
-Abrir navegador en la misma PC: **http://127.0.0.1:8080/**
-
----
-
-## Errores frecuentes
-
-| Síntoma | Causa | Solución |
-|---------|--------|----------|
-| `curl: 404` en `install-online.sh` | Script no subido a GitHub | Método A |
-| `curl: 404` en `tc-net-cert-install-*.tar.gz` | Solo en releases nuevos | Método A (wheel + tarball fuentes) |
-| `Permiso denegado` en `/tmp/tc-kit` | Carpeta creada con `sudo` | `sudo rm -rf /tmp/tc-kit`; usar `~/tc-kit` |
-| Se corta tras `apt` sin instalar wheel | Wheel no en raíz del kit | Método A o `assemble-install-kit.sh` |
-| `sudo -E` ignorado | Política de sudo | `sudo VAR=valor bash script.sh` |
-| Panel en 1.1.0 tras instalar | Wheel viejo en `dist/` | `assemble-install-kit` (baja 1.2.0) |
-
----
-
-## Mensaje corto para otra sede (copiar/pegar)
-
-```text
-TECHCORP LAB — Ubuntu
-
-1) curl wheel + repo tag v1.2.0 (comandos en docs/INSTALAR-UBUNTU.md método A)
-2) sudo TC_NET_CERT_LAYOUT=4lan bash provision/install-station.sh
-3) Editar /etc/tc-net-cert/config.yaml (MACs)
-4) http://127.0.0.1:8080/
-```
-
-Repositorio: https://github.com/UrbanoTCW24/tc-net-cert  
-Release: https://github.com/UrbanoTCW24/tc-net-cert/releases/tag/v1.2.0
+1. Los cambios entran en `release/1.3.3`, con los tests en verde y la versión nueva en `version.py` y `CHANGELOG.md`.
+2. Se sube el tag `vX.Y.Z` y **GitHub compila y publica**. No suba paquetes compilados a mano: así salió defectuosa la 1.3.9.
+3. El mismo proceso actualiza el manifiesto. Desde ese momento, esta guía y el botón OTA usan la versión nueva sin editar nada.

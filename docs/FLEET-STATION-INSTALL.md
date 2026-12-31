@@ -1,5 +1,7 @@
 # Fleet Central — instalador en estación (GitHub)
 
+> **¿PC nueva?** Use la guía actual: [INSTALAR-UBUNTU.md](INSTALAR-UBUNTU.md). Este documento se conserva como referencia y cita versiones antiguas.
+
 Todo vive en **GitHub**; en la LAB solo hace falta **un `curl`**. El script **enrola** la estación en Fleet Central (OTA 1.3.7 si hace falta, agente, heartbeat verificado).
 
 ## Comando único (cada LAB, una vez)

@@ -1,0 +1,46 @@
+# Instala la última versión en un Ubuntu limpio con el mismo comando de docs/INSTALAR-UBUNTU.md.
+# No usa credenciales ni registra estaciones: omite Fleet Central.
+name: Install smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/install-smoke.yml"
+      - "scripts/install-lab-from-github.sh"
+      - "scripts/install-online.sh"
+      - "provision/**"
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RAW: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+    steps:
+      - name: Sin supabase.env se detiene antes de instalar
+        run: |
+          if curl -fsSL "${RAW}/scripts/install-lab-from-github.sh" | sudo TC_NET_CERT_BRANCH="${GITHUB_SHA}" bash; then exit 1; fi
+          test ! -e /opt/tc-net-cert
+
+      - name: Instalar
+        run: |
+          curl -fsSL "${RAW}/scripts/install-lab-from-github.sh" | \
+            sudo TC_NET_CERT_BRANCH="${GITHUB_SHA}" TC_NET_CERT_SKIP_FLEET=1 bash
+
+      - name: Comprobar versión, servicio, panel e informe
+        run: |
+          want="$(curl -fsSL "${RAW}/release/fleet-manifest.pilot.json" | jq -r .version)"
+          got="$(/opt/tc-net-cert/venv/bin/pip show tc-net-cert | awk '/^Version:/{print $2}')"
+          echo "publicada=${want} instalada=${got}"; test "${want}" = "${got}"
+          systemctl is-active tc-net-cert-web.service
+          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused -o /dev/null -w 'panel HTTP %{http_code}\n' http://127.0.0.1:8080/
+          ota="$(/opt/tc-net-cert/venv/bin/python3 -c 'import tc_net_cert, pathlib; print(pathlib.Path(tc_net_cert.__file__).parent / "ota")')"
+          sudo timeout 30 bash "${ota}/fleet-post-check.sh" | jq -e '.app_version'
+
+      - name: Repetir conserva la configuración
+        run: |
+          sudo sed -i 's/^operator:.*/operator: "PRUEBA"/' /etc/tc-net-cert/config.yaml
+          curl -fsSL "${RAW}/scripts/install-lab-from-github.sh" | \
+            sudo TC_NET_CERT_BRANCH="${GITHUB_SHA}" TC_NET_CERT_SKIP_FLEET=1 bash
+          sudo grep -q '^operator: "PRUEBA"' /etc/tc-net-cert/config.yaml
