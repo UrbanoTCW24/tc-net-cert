@@ -68,7 +68,7 @@ En [Fleet Central](https://fleet-central-seven.vercel.app), en unos 5 minutos:
 3. Si los puertos no coinciden con los bancos, use **8 LAN** en Fleet Central, o en la PC:
 
    ```bash
-   sudo /opt/tc-net-cert/venv/bin/python3 /opt/tc-net-cert/scripts/configure-8lan.py --yes
+   sudo /opt/tc-net-cert/venv/bin/python3 -m tc_net_cert.config.station_ports --config /etc/tc-net-cert/config.yaml --layout 8lan --yes
    ```
 
 4. Las claves de los portales ONT/EMTA van en `/root/.config/tc-net-cert/portals.yaml`. Hay un ejemplo en [profiles/portals.example.yaml](../profiles/portals.example.yaml).
