@@ -18,14 +18,27 @@ export function versionFromReport(report: Record<string, unknown>): string {
 
 export function isTelemetryComplete(report: Record<string, unknown>): boolean {
   if (report.telemetry_ok === true) return true;
-  if (report.telemetry_ok === false) return false;
   const ver = versionFromReport(report);
-  const station = String(report.station_code || "").trim();
+  const station = String(report.station_code || report.registry_station_code || "").trim();
   const fleet = String(report.fleet_station_code || station).trim();
   if (!ver || !station) return false;
   if (fleet && station.toUpperCase() !== fleet.toUpperCase()) return false;
   const layout = String(report.bench_layout || "").trim();
   const ports = Number(report.port_count || 0);
+  return Boolean(layout || ports > 0);
+}
+
+/** Inventario persistido en fleet_station_agents (no pisa por last_report vacío). */
+export function isAgentRowTelemetryComplete(row: {
+  station_code?: string;
+  installed_version?: string;
+  bench_layout?: string;
+  port_count?: number;
+}): boolean {
+  const ver = String(row.installed_version || "").trim();
+  if (!/^\d+\.\d+/.test(ver)) return false;
+  const layout = String(row.bench_layout || "").trim();
+  const ports = Number(row.port_count || 0);
   return Boolean(layout || ports > 0);
 }
 
@@ -52,15 +65,39 @@ export function mergeAgentTelemetry(
 
   const nextPorts = Number(report.port_count || 0);
   const port_count = nextPorts > 0 ? nextPorts : Number(prev.port_count || 0);
+  const bench_layout = pickStr("bench_layout", prev.bench_layout || "");
+  const tool_number = pickStr("tool_number", prev.tool_number || "");
+  const management_mac = pickStr("management_mac", prev.management_mac || "");
+  const station_code = String(
+    report.station_code || report.registry_station_code || prev.station_code || "",
+  ).trim();
 
-  const telemetry_ok = isTelemetryComplete(report);
+  const synthetic: Record<string, unknown> = {
+    ...report,
+    app_version: ver,
+    installed_version: ver,
+    station_code,
+    fleet_station_code: String(report.fleet_station_code || station_code),
+    bench_layout,
+    port_count,
+    tool_number,
+  };
+
+  const telemetry_ok =
+    isTelemetryComplete(synthetic) ||
+    isAgentRowTelemetryComplete({
+      station_code,
+      installed_version: ver,
+      bench_layout,
+      port_count,
+    });
 
   return {
-    tool_number: pickStr("tool_number", prev.tool_number || ""),
+    tool_number,
     installed_version: ver,
-    bench_layout: pickStr("bench_layout", prev.bench_layout || ""),
+    bench_layout,
     port_count,
-    management_mac: pickStr("management_mac", prev.management_mac || ""),
+    management_mac,
     telemetry_ok,
   };
 }

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertOperatorOrAdmin } from "@/lib/admin-auth";
-import { connectionStatus, isTelemetryComplete } from "@/lib/agent-telemetry";
+import {
+  connectionStatus,
+  isAgentRowTelemetryComplete,
+  isTelemetryComplete,
+} from "@/lib/agent-telemetry";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function GET(req: NextRequest) {
@@ -22,7 +26,13 @@ export async function GET(req: NextRequest) {
   const rows = (agents || []).map((a) => {
     const report = (a.last_report || {}) as Record<string, unknown>;
     const telemetry_ok =
-      typeof report.telemetry_ok === "boolean" ? report.telemetry_ok : isTelemetryComplete(report);
+      isTelemetryComplete(report) ||
+      isAgentRowTelemetryComplete({
+        station_code: a.station_code,
+        installed_version: a.installed_version,
+        bench_layout: a.bench_layout,
+        port_count: a.port_count,
+      });
     const conn = connectionStatus(a.last_heartbeat_at, thresholdMs, telemetry_ok);
     return {
       station_code: a.station_code,
