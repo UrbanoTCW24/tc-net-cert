@@ -900,7 +900,24 @@ def discover_portal(
         if choice.get("username") and choice.get("password"):
             result["profile"] = choice["model"]
         return result
-    if fingerprint.get("portal_kind") == "emta-hitron" or "hitron" in (home or "").lower():
+    from tc_net_cert.dut.registry import match_scraper
+
+    custom_plugin = match_scraper(status, challenge or "", home or "", fingerprint)
+    if custom_plugin is not None:
+        found = custom_plugin.reader(
+            host,
+            choice["username"],
+            choice["password"],
+            source=source,
+            device=device,
+            home=home or "",
+            profiles=profiles,
+            form_model=choice["model"],
+            inventory=True,
+        )
+        if found.get("ok") and not found.get("family"):
+            found["family"] = custom_plugin.family
+    elif fingerprint.get("portal_kind") == "emta-hitron" or "hitron" in (home or "").lower():
         found = read_hitron(host, choice["username"], choice["password"], source=source, device=device)
     elif choice["family"] == "ont" or fingerprint.get("portal_kind") == "huawei-ont":
         client = PortalSession(host, source=source, device=device)
@@ -1286,8 +1303,25 @@ def read_portal(
         found["iface"] = device
         return found
     fingerprint = fingerprint_portal(status, challenge, home or "")
+    from tc_net_cert.dut.registry import match_scraper
+
     portal_kind = fingerprint.get("portal_kind") or ""
-    if portal_kind == "emta-hitron" or "hitron" in (home or "").lower():
+    custom_plugin = match_scraper(status, challenge or "", home or "", fingerprint)
+    if custom_plugin is not None:
+        found = custom_plugin.reader(
+            host,
+            username,
+            password,
+            source=source,
+            device=device,
+            home=home or "",
+            profiles=profiles,
+            form_model=form_model,
+            inventory=inventory,
+        )
+        if found.get("ok") and not found.get("family"):
+            found["family"] = custom_plugin.family
+    elif portal_kind == "emta-hitron" or "hitron" in (home or "").lower():
         from tc_net_cert.dut.portals import match_saved_profile
 
         picked = match_saved_profile(fingerprint, profiles or {}, home or "", challenge or "")

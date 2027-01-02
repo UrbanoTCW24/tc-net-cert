@@ -410,6 +410,19 @@ if systemctl list-unit-files tc-net-cert-web.service >/dev/null 2>&1; then
     systemctl restart tc-net-cert-web.service
 fi
 
+# Instalar/activar timer de sincronizacion en lote cada 2 horas (si el script existe)
+SYNC_TIMER_SCRIPT=""
+for cand in "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install-sync-timer.sh" "${PREFIX}/scripts/install-sync-timer.sh"; do
+    if [[ -f "${cand}" ]]; then
+        SYNC_TIMER_SCRIPT="${cand}"
+        break
+    fi
+done
+if [[ -n "${SYNC_TIMER_SCRIPT}" ]]; then
+    log "Activando sincronizacion por lotes cada 2 horas (tc-net-cert-sync.timer)..."
+    bash "${SYNC_TIMER_SCRIPT}" || true
+fi
+
 # Paso 5: validacion integral (red + panel local + TC-LAB Fleet Central)
 log "[5/5] Validando red, panel local y conexion con TC-LAB Fleet Central..."
 echo ""

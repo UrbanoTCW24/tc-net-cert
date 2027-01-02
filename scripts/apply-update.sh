@@ -155,6 +155,11 @@ fi
 
 sync_ota_scripts_from_wheel
 
+if [[ -x "${INSTALL_ROOT}/scripts/install-sync-timer.sh" ]]; then
+    bash "${INSTALL_ROOT}/scripts/install-sync-timer.sh" \
+        || log "AVISO: timer sync 2h no pudo activarse."
+fi
+
 if [[ -x "${INSTALL_ROOT}/scripts/ensure-fleet-systemd.sh" ]]; then
     TC_FLEET_SYSTEMD_INSTALL=1 bash "${INSTALL_ROOT}/scripts/ensure-fleet-systemd.sh" \
         || log "AVISO: ensure-fleet-systemd falló."
