@@ -527,6 +527,20 @@
     .ref-unit-cell { white-space: nowrap; color: #475569; font-weight: 600; font-size: 0.76rem; }
     .ref-preview-pill { display: inline-block; padding: 0.16rem 0.5rem; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
     .ref-preview-pill b { font-weight: 700; }
+
+    /* tc-uix-tables-edit-v14 */
+    .catalog-add-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin: 0.5rem 0 0.7rem; }
+    @media (max-width: 900px) { .catalog-add-grid { grid-template-columns: 1fr; } }
+    .catalog-add-box { padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; }
+    .catalog-add-box strong { display: block; font-size: 0.76rem; color: #334155; margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .catalog-add-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .catalog-add-row input { flex: 1 1 6.5rem; min-width: 5.5rem; padding: 0.32rem 0.5rem; font-size: 0.8rem; }
+    .catalog-add-row button { width: auto; margin: 0; padding: 0.36rem 0.7rem; font-size: 0.78rem; }
+    .cat-client-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: center; }
+    .cat-client-check { display: inline-flex; align-items: center; gap: 0.28rem; margin: 0; font-size: 0.8rem; font-weight: 600; color: #0f172a; cursor: pointer; }
+    .cat-client-check input { width: 0.95rem; height: 0.95rem; accent-color: #059669; }
+    .tbl-mini-btn { width: auto !important; margin: 0 !important; padding: 0.28rem 0.6rem !important; font-size: 0.75rem !important; border-radius: 7px !important; }
+    #scrapers-catalog-table select { width: auto; min-width: 6.5rem; padding: 0.24rem 0.38rem; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.78rem; background: #fff; }
   </style>
 </head>
 <body>
@@ -1068,14 +1082,34 @@
           <button id="btn-sync-station-context" class="secondary" type="button">Sincronizar catálogo desde Supabase</button>
         </div>
         <p id="settings-client-status" class="note"></p>
-        <h3 style="margin-top:0.9rem;">Catálogo sincronizado (países y clientes habilitados)</h3>
+        <h3 style="margin-top:0.9rem;">Catálogo editable (países y clientes habilitados)</h3>
+        <div class="catalog-add-grid">
+          <div class="catalog-add-box">
+            <strong>Agregar cliente</strong>
+            <div class="catalog-add-row">
+              <input id="new-client-code" type="text" placeholder="Código (ej. LIB)" maxlength="12">
+              <input id="new-client-name" type="text" placeholder="Nombre (ej. LIBERTY)">
+              <button id="btn-add-client" type="button">Agregar</button>
+            </div>
+          </div>
+          <div class="catalog-add-box">
+            <strong>Agregar país</strong>
+            <div class="catalog-add-row">
+              <input id="new-country-code" type="text" placeholder="Código (ej. SAL)" maxlength="6">
+              <input id="new-country-name" type="text" placeholder="País (ej. El Salvador)">
+              <input id="new-country-iso2" type="text" placeholder="ISO2 (SV)" maxlength="2" style="max-width:5.2rem;">
+              <button id="btn-add-country" type="button">Agregar</button>
+            </div>
+          </div>
+        </div>
         <table id="settings-country-clients-table">
           <thead>
             <tr>
               <th>Código país</th>
               <th>País</th>
               <th>ISO-2</th>
-              <th>Clientes habilitados</th>
+              <th>Clientes habilitados (editar)</th>
+              <th>Acción</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -1096,13 +1130,14 @@
         <table id="scrapers-catalog-table">
           <thead>
             <tr>
-              <th>Scraper</th>
-              <th>Tecnología</th>
+              <th>Modelo</th>
               <th>Marca</th>
-              <th>Modelos soportados</th>
+              <th>Tecnología</th>
+              <th>Scraper asignado</th>
               <th>País</th>
               <th>Cliente</th>
               <th>Origen</th>
+              <th>Acción</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -2991,7 +3026,12 @@
         const saved = await response.json();
         if (saved.ok) {
           mergePortalList(saved.portals || [{model: creds.portal_model, host: creds.portal_host, username: creds.dut_user, password: creds.dut_password}]);
-          setPortalFeedback("Perfil " + creds.portal_model + " guardado (banco " + benchId + "). Pulsa 1 · Buscar.");
+          if (typeof portalRowsFromApi === "function") {
+            portalRowsFromApi(saved.rows || saved.portals || []);
+            if (typeof paintPortalProfilesTable === "function") paintPortalProfilesTable();
+          }
+          if (typeof window.__tcLoadScrapers === "function") window.__tcLoadScrapers();
+          setPortalFeedback("Perfil " + creds.portal_model + " guardado y actualizado en Perfiles de portal (banco " + benchId + ").");
           saveBenchCredentialsToStorage();
         } else {
           setPortalFeedback(saved.error || "No se pudo guardar el perfil.");
@@ -6464,6 +6504,316 @@
 
       fillModels(refName ? refName.value : "");
       syncClientSelect();
+    })();
+
+    /* tc-tables-edit-v14 */
+    (function initEditableCatalogAndPerModelScrapers() {
+      const catBody = document.querySelector("#settings-country-clients-table tbody");
+      const statusEl = document.getElementById("settings-client-status");
+      const scrapersBody = document.querySelector("#scrapers-catalog-table tbody");
+      const scrapersSearch = document.getElementById("scrapers-search");
+      const scrapersEmpty = document.getElementById("scrapers-empty");
+
+      let latestCtx = null;
+      let perModelScrapers = [];
+      let scraperTechFilter = "ALL";
+
+      function renderEditableCatalogTable(ctx) {
+        if (!catBody || !ctx) return;
+        latestCtx = ctx;
+        const countries = Array.isArray(ctx.countries) ? ctx.countries : [];
+        const clients = Array.isArray(ctx.clients) ? ctx.clients : [];
+        const map = ctx.country_clients || {};
+        catBody.replaceChildren();
+        for (const c of countries) {
+          const tr = document.createElement("tr");
+          const tdCode = document.createElement("td");
+          tdCode.innerHTML = "<strong></strong>";
+          tdCode.querySelector("strong").textContent = c.country_code;
+          const tdName = document.createElement("td");
+          tdName.textContent = c.name;
+          const tdIso = document.createElement("td");
+          tdIso.textContent = c.iso2 || "—";
+
+          const tdClients = document.createElement("td");
+          const wrap = document.createElement("div");
+          wrap.className = "cat-client-checks";
+          const enabled = new Set(map[c.country_code] || []);
+          for (const cl of clients) {
+            const lbl = document.createElement("label");
+            lbl.className = "cat-client-check";
+            const box = document.createElement("input");
+            box.type = "checkbox";
+            box.value = cl.code;
+            box.checked = enabled.has(cl.code);
+            lbl.append(box, document.createTextNode(cl.code + " · " + cl.name));
+            wrap.append(lbl);
+          }
+          tdClients.append(wrap);
+
+          const tdAct = document.createElement("td");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tbl-mini-btn";
+          btn.textContent = "Guardar";
+          btn.addEventListener("click", async () => {
+            const chosen = [...wrap.querySelectorAll("input:checked")].map((x) => x.value);
+            btn.disabled = true;
+            try {
+              const r = await fetch("/api/station/catalog", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  token,
+                  action: "set_country_clients",
+                  country_code: c.country_code,
+                  client_codes: chosen,
+                }),
+              });
+              const data = await r.json();
+              if (data && data.ok) {
+                renderEditableCatalogTable(data);
+                if (typeof window.__tcLoadStationCtx === "function") window.__tcLoadStationCtx(false);
+                if (statusEl) statusEl.textContent = "Clientes actualizados para " + c.country_code + (data.cloud_saved ? " (Supabase OK)." : " (local).");
+              } else if (statusEl) {
+                statusEl.textContent = (data && data.error) || "No se pudo guardar.";
+              }
+            } finally {
+              btn.disabled = false;
+            }
+          });
+          tdAct.append(btn);
+          tr.append(tdCode, tdName, tdIso, tdClients, tdAct);
+          catBody.append(tr);
+        }
+      }
+
+      document.getElementById("btn-add-client")?.addEventListener("click", async () => {
+        const codeIn = document.getElementById("new-client-code");
+        const nameIn = document.getElementById("new-client-name");
+        const code = String((codeIn && codeIn.value) || "").trim().toUpperCase();
+        const name = String((nameIn && nameIn.value) || "").trim();
+        if (!code || !name) {
+          if (statusEl) statusEl.textContent = "Completa código y nombre del cliente.";
+          return;
+        }
+        const r = await fetch("/api/station/catalog", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, action: "add_client", client_code: code, client_name: name }),
+        });
+        const data = await r.json();
+        if (data && data.ok) {
+          if (codeIn) codeIn.value = "";
+          if (nameIn) nameIn.value = "";
+          renderEditableCatalogTable(data);
+          if (typeof window.__tcLoadStationCtx === "function") window.__tcLoadStationCtx(false);
+          if (statusEl) statusEl.textContent = "Cliente " + code + " (" + name + ") agregado" + (data.cloud_saved ? " en Supabase." : " localmente.");
+        } else if (statusEl) {
+          statusEl.textContent = (data && data.error) || "No se pudo agregar cliente.";
+        }
+      });
+
+      document.getElementById("btn-add-country")?.addEventListener("click", async () => {
+        const codeIn = document.getElementById("new-country-code");
+        const nameIn = document.getElementById("new-country-name");
+        const isoIn = document.getElementById("new-country-iso2");
+        const code = String((codeIn && codeIn.value) || "").trim().toUpperCase();
+        const name = String((nameIn && nameIn.value) || "").trim();
+        const iso2 = String((isoIn && isoIn.value) || "").trim().toUpperCase();
+        if (!code || !name) {
+          if (statusEl) statusEl.textContent = "Completa código, nombre e ISO-2 del país.";
+          return;
+        }
+        const r = await fetch("/api/station/catalog", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, action: "add_country", country_code: code, country_name: name, iso2 }),
+        });
+        const data = await r.json();
+        if (data && data.ok) {
+          if (codeIn) codeIn.value = "";
+          if (nameIn) nameIn.value = "";
+          if (isoIn) isoIn.value = "";
+          renderEditableCatalogTable(data);
+          if (typeof window.__tcLoadStationCtx === "function") window.__tcLoadStationCtx(false);
+          if (statusEl) statusEl.textContent = "País " + code + " (" + name + ") agregado" + (data.cloud_saved ? " en Supabase." : " localmente.");
+        } else if (statusEl) {
+          statusEl.textContent = (data && data.error) || "No se pudo agregar país.";
+        }
+      });
+
+      function paintPerModelScrapers() {
+        if (!scrapersBody) return;
+        const q = String((scrapersSearch && scrapersSearch.value) || "").trim().toLowerCase();
+        const filtered = perModelScrapers.filter((row) => {
+          if (scraperTechFilter !== "ALL" && String(row.technology || "").toUpperCase() !== scraperTechFilter) return false;
+          if (!q) return true;
+          const hay = [row.model, row.brand, row.technology, row.scraper, row.country_code, row.client_code, row.source].join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+        const countries = (latestCtx && latestCtx.countries) || [
+          { country_code: "GUA", name: "Guatemala" },
+          { country_code: "DOM", name: "República Dominicana" },
+          { country_code: "CR", name: "Costa Rica" },
+        ];
+        const clients = (latestCtx && latestCtx.clients) || [
+          { code: "CLA", name: "CLARO" },
+          { code: "TIG", name: "TIGO" },
+          { code: "MOV", name: "MOVISTAR" },
+        ];
+
+        scrapersBody.replaceChildren();
+        for (const row of filtered) {
+          const tr = document.createElement("tr");
+
+          const tdModel = document.createElement("td");
+          const mStrong = document.createElement("strong");
+          mStrong.textContent = row.model || "—";
+          tdModel.append(mStrong);
+
+          const tdBrand = document.createElement("td");
+          tdBrand.textContent = row.brand || "—";
+
+          const tdTech = document.createElement("td");
+          const tBadge = document.createElement("span");
+          const isGpon = String(row.technology || "").toUpperCase() === "GPON";
+          tBadge.className = "scraper-tag " + (isGpon ? "scraper-tag-gpon" : "scraper-tag-docsis");
+          tBadge.textContent = row.technology || "—";
+          tdTech.append(tBadge);
+
+          const tdScraper = document.createElement("td");
+          const sSel = document.createElement("select");
+          const opts = Array.isArray(row.available_scrapers) && row.available_scrapers.length
+            ? row.available_scrapers
+            : ["huawei-ont", "broadcom-emta", "hitron-emta"];
+          const allOpts = opts.includes(row.scraper) ? opts : [row.scraper, ...opts];
+          for (const optVal of allOpts) {
+            const o = document.createElement("option");
+            o.value = optVal;
+            o.textContent = optVal;
+            o.selected = optVal === row.scraper;
+            sSel.append(o);
+          }
+          tdScraper.append(sSel);
+
+          const tdCountry = document.createElement("td");
+          const cSel = document.createElement("select");
+          const cAll = document.createElement("option");
+          cAll.value = "*";
+          cAll.textContent = "Todos (*)";
+          cSel.append(cAll);
+          for (const c of countries) {
+            const o = document.createElement("option");
+            o.value = c.country_code;
+            o.textContent = c.country_code;
+            cSel.append(o);
+          }
+          cSel.value = row.country_code || "*";
+          tdCountry.append(cSel);
+
+          const tdClient = document.createElement("td");
+          const clSel = document.createElement("select");
+          const clAll = document.createElement("option");
+          clAll.value = "*";
+          clAll.textContent = "Todos (*)";
+          clSel.append(clAll);
+          for (const cl of clients) {
+            const o = document.createElement("option");
+            o.value = cl.code;
+            o.textContent = cl.code;
+            clSel.append(o);
+          }
+          clSel.value = row.client_code || "*";
+          tdClient.append(clSel);
+
+          const tdSrc = document.createElement("td");
+          const srcSpan = document.createElement("span");
+          const srcTxt = String(row.source || "Integrado");
+          srcSpan.className = "scraper-src-badge" + (srcTxt.includes("Plugin") ? " scraper-src-plugin" : (srcTxt.includes("HQ") ? " scraper-src-hq" : ""));
+          srcSpan.textContent = srcTxt;
+          tdSrc.append(srcSpan);
+
+          const tdAct = document.createElement("td");
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "tbl-mini-btn";
+          saveBtn.textContent = "Guardar";
+          saveBtn.addEventListener("click", async () => {
+            saveBtn.disabled = true;
+            try {
+              const r = await fetch("/api/scrapers/assign", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  token,
+                  model: row.model,
+                  scraper_name: sSel.value,
+                  country_code: cSel.value,
+                  client_code: clSel.value,
+                }),
+              });
+              const saved = await r.json();
+              if (saved && saved.ok) {
+                saveBtn.textContent = "Guardado ✓";
+                setTimeout(() => { saveBtn.textContent = "Guardar"; loadPerModelScrapers(); }, 900);
+              }
+            } finally {
+              saveBtn.disabled = false;
+            }
+          });
+          tdAct.append(saveBtn);
+
+          tr.append(tdModel, tdBrand, tdTech, tdScraper, tdCountry, tdClient, tdSrc, tdAct);
+          scrapersBody.append(tr);
+        }
+        if (scrapersEmpty) scrapersEmpty.hidden = filtered.length !== 0;
+      }
+
+      async function loadPerModelScrapers() {
+        try {
+          const r = await fetch("/api/scrapers?t=" + Date.now(), { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          if (data && data.context) latestCtx = data.context;
+          if (data && data.ok && Array.isArray(data.scrapers)) {
+            perModelScrapers = data.scrapers;
+            paintPerModelScrapers();
+          }
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+
+      async function loadEditableCatalog(syncRemote) {
+        try {
+          const r = await fetch("/api/station/context" + (syncRemote ? "?sync=1" : ""), { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          if (data && data.ok) renderEditableCatalogTable(data);
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+
+      // Override global loaders so tab clicks always paint the editable v14 tables
+      const prevLoadCtx = window.__tcLoadStationCtx;
+      window.__tcLoadStationCtx = async (syncRemote) => {
+        if (typeof prevLoadCtx === "function") await prevLoadCtx(syncRemote);
+        await loadEditableCatalog(false);
+      };
+      window.__tcLoadScrapers = loadPerModelScrapers;
+
+      document.querySelectorAll("#scrapers-tech-filter [data-scraper-tech]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          scraperTechFilter = btn.dataset.scraperTech || "ALL";
+          paintPerModelScrapers();
+        });
+      });
+      if (scrapersSearch) scrapersSearch.addEventListener("input", paintPerModelScrapers);
+      document.getElementById("btn-refresh-scrapers")?.addEventListener("click", () => loadPerModelScrapers());
+
+      setTimeout(() => { loadEditableCatalog(false); loadPerModelScrapers(); }, 600);
     })();
   </script>
 </body>

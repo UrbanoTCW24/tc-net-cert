@@ -482,3 +482,336 @@ def list_scraper_catalog(portals_rows: list[dict] | None = None) -> list[dict]:
         )
 
     return catalog
+
+
+def _infer_model_meta(model: str) -> tuple[str, str, str]:
+    """Return (brand, technology, default_scraper) for a single model."""
+    up = (model or "").strip().upper().replace(" ", "")
+    if up.startswith("HG") or up.startswith("HN") or "HUAWEI" in up:
+        return ("HUAWEI", "GPON", "huawei-ont")
+    if "CGNV" in up or "HITRON" in up:
+        return ("HITRON", "DOCSIS", "hitron-emta")
+    if up.startswith("CG") or up == "KAON":
+        return ("KAON", "DOCSIS", "broadcom-emta")
+    return ("OTRO", "DOCSIS", "broadcom-emta")
+
+
+def list_scraper_catalog_v14(portals_rows: list[dict] | None = None) -> list[dict]:
+    """Return 1-row-per-model scraper catalog (never grouped by brand/scraper)."""
+    rows = portals_rows or []
+    seen_models: list[str] = []
+    for default_m in ("HG8145X6-10", "HG8245W5-6T", "CG-2200", "CG-3000", "CGNV5"):
+        seen_models.append(default_m)
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        m = str(r.get("model") or "").strip()
+        if m and m not in seen_models:
+            seen_models.append(m)
+
+    ctx = get_station_context()
+    scraper_map = ctx.get("scraper_map") or []
+    overrides_by_model: dict[str, list[dict]] = {}
+    for item in scraper_map:
+        if not isinstance(item, dict):
+            continue
+        m = str(item.get("model_id") or "").strip()
+        sname = str(item.get("scraper_name") or "").strip()
+        if not m or not sname:
+            continue
+        overrides_by_model.setdefault(m.upper(), []).append(item)
+        if m not in seen_models:
+            seen_models.append(m)
+
+    available_scrapers = ["huawei-ont", "broadcom-emta", "hitron-emta"]
+    plugin_rows: list[dict] = []
+    try:
+        from tc_net_cert.dut.registry import list_scrapers
+
+        for plugin in list_scrapers():
+            if plugin.name not in available_scrapers:
+                available_scrapers.append(plugin.name)
+            plugin_rows.append(
+                {
+                    "model": plugin.portal_kind,
+                    "brand": plugin.portal_kind.upper(),
+                    "technology": "GPON" if plugin.family == "ont" else "DOCSIS",
+                    "family": plugin.family,
+                    "scraper": plugin.name,
+                    "country_code": (plugin.countries[0] if plugin.countries else "*"),
+                    "client_code": (plugin.clients[0] if plugin.clients else "*"),
+                    "source": "Plugin modular",
+                    "available_scrapers": available_scrapers,
+                }
+            )
+    except Exception:
+        pass
+
+    catalog: list[dict] = []
+    for model in seen_models:
+        brand, tech, default_scraper = _infer_model_meta(model)
+        custom_list = overrides_by_model.get(model.upper()) or []
+        if custom_list:
+            for ov in custom_list:
+                sname = str(ov.get("scraper_name") or default_scraper).strip()
+                if sname and sname not in available_scrapers:
+                    available_scrapers.append(sname)
+                catalog.append(
+                    {
+                        "model": model,
+                        "brand": brand,
+                        "technology": tech,
+                        "family": "ont" if tech == "GPON" else "emta",
+                        "scraper": sname or default_scraper,
+                        "country_code": str(ov.get("country_code") or "*").upper(),
+                        "client_code": str(ov.get("client_code") or "*").upper(),
+                        "source": "Asignado HQ (Supabase)",
+                        "available_scrapers": available_scrapers,
+                    }
+                )
+        else:
+            catalog.append(
+                {
+                    "model": model,
+                    "brand": brand,
+                    "technology": tech,
+                    "family": "ont" if tech == "GPON" else "emta",
+                    "scraper": default_scraper,
+                    "country_code": "*",
+                    "client_code": "*",
+                    "source": "Integrado",
+                    "available_scrapers": available_scrapers,
+                }
+            )
+
+    catalog.extend(plugin_rows)
+    return catalog
+
+
+def save_scraper_assignment(
+    *,
+    model: str,
+    scraper_name: str,
+    country_code: str = "*",
+    client_code: str = "*",
+    env_path: Path | None = None,
+) -> dict:
+    """Assign a scraper to (model, country_code, client_code) in Supabase & local cache."""
+    m = (model or "").strip()
+    sname = (scraper_name or "").strip()
+    if not m or not sname:
+        return {"ok": False, "error": "Indica modelo y scraper."}
+    ctx = get_station_context()
+    cc_raw = (country_code or "*").strip().upper()
+    cc = "*" if cc_raw in {"", "*", "ALL"} else normalize_country_code(cc_raw, ctx["countries"])
+    cl_raw = (client_code or "*").strip().upper()
+    cl = "*" if cl_raw in {"", "*", "ALL"} else cl_raw
+
+    # Update local cache immediately
+    disk = _read_disk()
+    cat = disk.setdefault("catalog", {})
+    smap = [
+        r for r in (cat.get("scraper_map") or [])
+        if not (
+            isinstance(r, dict)
+            and str(r.get("model_id") or "").strip().upper() == m.upper()
+            and str(r.get("country_code") or "*").strip().upper() == cc
+            and str(r.get("client_code") or "*").strip().upper() == cl
+        )
+    ]
+    smap.append({"model_id": m, "country_code": cc, "client_code": cl, "scraper_name": sname})
+    cat["scraper_map"] = smap
+    _write_disk(disk)
+
+    cloud_saved = False
+    conn = _connect_supabase(env_path)
+    if conn is not None:
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        insert into public.dut_profiles (model_id, country_code, client_code, scraper_name)
+                        values (%(m)s, %(cc)s, %(cl)s, %(sn)s)
+                        on conflict (model_id, country_code, client_code) do update
+                          set scraper_name = excluded.scraper_name,
+                              updated_at = now()
+                        """,
+                        {"m": m, "cc": cc, "cl": cl, "sn": sname},
+                    )
+                    cloud_saved = True
+        except Exception:
+            pass
+        finally:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    return {
+        "ok": True,
+        "model": m,
+        "country_code": cc,
+        "client_code": cl,
+        "scraper_name": sname,
+        "cloud_saved": cloud_saved,
+    }
+
+
+def update_station_catalog(
+    *,
+    action: str,
+    country_code: str = "",
+    country_name: str = "",
+    iso2: str = "",
+    client_code: str = "",
+    client_name: str = "",
+    client_codes: list[str] | None = None,
+    station_code: str = "",
+    env_path: Path | None = None,
+) -> dict:
+    """Edit countries & clients in Supabase (lab_countries, clients, lab_country_clients) + local cache."""
+    act = (action or "").strip().lower()
+    disk = _read_disk()
+    current = get_station_context()
+    countries = list(current["countries"])
+    clients = list(current["clients"])
+    cc_map = {k: list(v) for k, v in current["country_clients"].items()}
+    conn = _connect_supabase(env_path)
+    cloud_saved = False
+
+    if act == "set_country_clients":
+        cc = normalize_country_code(country_code, countries)
+        clean_list = sorted({str(x).strip().upper() for x in (client_codes or []) if str(x).strip()})
+        if not clean_list:
+            return {"ok": False, "error": "Selecciona al menos un cliente para " + cc + "."}
+        cc_map[cc] = clean_list
+        if conn is not None:
+            try:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "update public.lab_country_clients set active = false where country_code = %(cc)s",
+                            {"cc": cc},
+                        )
+                        for cl in clean_list:
+                            cur.execute(
+                                """
+                                insert into public.lab_country_clients (country_code, client_code, active)
+                                values (%(cc)s, %(cl)s, true)
+                                on conflict (country_code, client_code) do update set active = true
+                                """,
+                                {"cc": cc, "cl": cl},
+                            )
+                        cloud_saved = True
+            except Exception:
+                pass
+            finally:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+    elif act == "add_client":
+        cl = (client_code or "").strip().upper()
+        cname = (client_name or "").strip()
+        if not cl or not cname:
+            return {"ok": False, "error": "Indica código y nombre del cliente (ej. LIB / LIBERTY)."}
+        if not any(c["code"] == cl for c in clients):
+            clients.append({"code": cl, "name": cname})
+            clients.sort(key=lambda x: x["code"])
+        else:
+            for c in clients:
+                if c["code"] == cl:
+                    c["name"] = cname
+        target_cc = normalize_country_code(country_code, countries) if country_code else ""
+        target_countries = [target_cc] if target_cc else [c["country_code"] for c in countries]
+        for cc in target_countries:
+            lst = cc_map.setdefault(cc, [])
+            if cl not in lst:
+                lst.append(cl)
+                lst.sort()
+        if conn is not None:
+            try:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            insert into public.clients (code, name)
+                            values (%(cl)s, %(name)s)
+                            on conflict (code) do update set name = excluded.name
+                            """,
+                            {"cl": cl, "name": cname},
+                        )
+                        for cc in target_countries:
+                            cur.execute(
+                                """
+                                insert into public.lab_country_clients (country_code, client_code, active)
+                                values (%(cc)s, %(cl)s, true)
+                                on conflict (country_code, client_code) do update set active = true
+                                """,
+                                {"cc": cc, "cl": cl},
+                            )
+                        cloud_saved = True
+            except Exception:
+                pass
+            finally:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+    elif act == "add_country":
+        cc = (country_code or "").strip().upper()
+        cname = (country_name or "").strip()
+        ciso = (iso2 or cc[:2]).strip().upper()[:2]
+        if not cc or not cname or len(ciso) != 2:
+            return {"ok": False, "error": "Indica código de país, nombre e ISO-2 (ej. SAL / El Salvador / SV)."}
+        if not any(c["country_code"] == cc for c in countries):
+            countries.append({"country_code": cc, "name": cname, "iso2": ciso})
+            countries.sort(key=lambda x: x["country_code"])
+        default_cls = [c["code"] for c in clients] or ["CLA", "TIG", "MOV"]
+        cc_map.setdefault(cc, default_cls)
+        if conn is not None:
+            try:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            insert into public.lab_countries (country_code, name, iso2, active)
+                            values (%(cc)s, %(name)s, %(iso2)s, true)
+                            on conflict (country_code) do update
+                              set name = excluded.name, iso2 = excluded.iso2, active = true
+                            """,
+                            {"cc": cc, "name": cname, "iso2": ciso},
+                        )
+                        for cl in cc_map[cc]:
+                            cur.execute(
+                                """
+                                insert into public.lab_country_clients (country_code, client_code, active)
+                                values (%(cc)s, %(cl)s, true)
+                                on conflict (country_code, client_code) do update set active = true
+                                """,
+                                {"cc": cc, "cl": cl},
+                            )
+                        cloud_saved = True
+            except Exception:
+                pass
+            finally:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+    else:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        return {"ok": False, "error": f"Acción no soportada: {act}"}
+
+    disk["catalog"] = {
+        "countries": countries,
+        "clients": clients,
+        "country_clients": cc_map,
+        "scraper_map": current.get("scraper_map") or [],
+    }
+    _write_disk(disk)
+    return {**get_station_context(), "cloud_saved": cloud_saved}

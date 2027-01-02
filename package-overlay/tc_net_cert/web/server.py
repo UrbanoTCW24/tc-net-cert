@@ -355,7 +355,7 @@ def _handler(
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
                     return
-                from tc_net_cert.config.station_context import get_station_context, list_scraper_catalog
+                from tc_net_cert.config.station_context import get_station_context, list_scraper_catalog_v14
 
                 try:
                     p_rows = list_portal_rows(portals_path())
@@ -366,9 +366,39 @@ def _handler(
                     {
                         "ok": True,
                         "context": get_station_context(),
-                        "scrapers": list_scraper_catalog(p_rows),
+                        "scrapers": list_scraper_catalog_v14(p_rows),
                     },
                 )
+                return
+            if path == "/api/station/catalog":
+                from tc_net_cert.config.station_context import update_station_catalog
+                from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
+
+                res = update_station_catalog(
+                    action=str(body.get("action") or ""),
+                    country_code=str(body.get("country_code") or ""),
+                    country_name=str(body.get("country_name") or ""),
+                    iso2=str(body.get("iso2") or ""),
+                    client_code=str(body.get("client_code") or ""),
+                    client_name=str(body.get("client_name") or ""),
+                    client_codes=body.get("client_codes") if isinstance(body.get("client_codes"), list) else None,
+                    station_code=config.station,
+                    env_path=supabase_env_path(),
+                )
+                self._json(200 if res.get("ok") else 400, res)
+                return
+            if path == "/api/scrapers/assign":
+                from tc_net_cert.config.station_context import save_scraper_assignment
+                from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
+
+                res = save_scraper_assignment(
+                    model=str(body.get("model") or ""),
+                    scraper_name=str(body.get("scraper_name") or ""),
+                    country_code=str(body.get("country_code") or "*"),
+                    client_code=str(body.get("client_code") or "*"),
+                    env_path=supabase_env_path(),
+                )
+                self._json(200 if res.get("ok") else 400, res)
                 return
             if path == "/api/station/context":
                 if not _local_request(self):
@@ -530,6 +560,8 @@ def _handler(
                 "/api/sync",
                 "/api/profiles/sync",
                 "/api/station/context",
+                "/api/station/catalog",
+                "/api/scrapers/assign",
                 "/api/tool/identity",
                 "/api/system/update",
                 "/api/system/update/check",
