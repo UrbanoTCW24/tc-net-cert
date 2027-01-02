@@ -1,0 +1,9 @@
+{
+  "version": "1.3.13",
+  "url": "https://github.com/UrbanoTCW24/tc-net-cert/releases/download/v1.3.13/tc_net_cert-1.3.13-py3-none-any.whl",
+  "mandatory": false,
+  "channel": "lab-pilot",
+  "sha256": "a6ce38f31204921925c5151b24d7c8316804be5b3f6d6b8a5f11dc45c32b2b81",
+  "wheel": "tc_net_cert-1.3.13-py3-none-any.whl",
+  "note": "Piloto OTA v1.3.13 — tag v1.3.13 commit trazable"
+}
