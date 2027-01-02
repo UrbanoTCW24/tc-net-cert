@@ -1736,19 +1736,22 @@ class CertificationSession:
                 brand=report.dut.brand,
                 model=report.dut.model,
             )
-        stored = _store_run(
-            report,
-            {
-                "wifi_password_24": report.dut.wifi_password_24,
-                "wifi_password_50": report.dut.wifi_password_50,
-            },
-            run_dir=self.run_dir,
-        )
-        if stored:
-            self.notify(f"SUPABASE FAIL {stored}")
+        if os.environ.get("TC_NET_CERT_SYNC_PER_RUN", "").strip() == "1":
+            stored = _store_run(
+                report,
+                {
+                    "wifi_password_24": report.dut.wifi_password_24,
+                    "wifi_password_50": report.dut.wifi_password_50,
+                },
+                run_dir=self.run_dir,
+            )
+            if stored:
+                self.notify(f"SUPABASE FAIL {stored}")
+            elif _supabase_configured():
+                label = report.validation_number or report.run_id
+                self.notify(f"SUPABASE OK {label}")
         elif _supabase_configured():
-            label = report.validation_number or report.run_id
-            self.notify(f"SUPABASE OK {label}")
+            self.notify("SUPABASE DEFERRED (sync programado cada 2h)")
         seal_run(
             self.run_dir,
             {

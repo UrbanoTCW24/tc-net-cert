@@ -1787,7 +1787,7 @@
         feedback.textContent = job.message || "La prueba no quedó en curso.";
       }
       if (jobWasRunning && !job.running) {
-        pushUnsentRuns(true).catch(() => {});
+        /* Sync en lote cada 2h via tc-net-cert-sync.timer (o manual en Historial) */
         finishCertBenchCleanup(job);
         suppressBenchIdentitiesPoll = true;
         dualCertQueue = null;
