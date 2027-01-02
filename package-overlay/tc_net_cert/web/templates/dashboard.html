@@ -268,6 +268,51 @@
       .cards { grid-template-columns: 1fr 1fr; }
       #sidebar { width: 13.5rem; flex-basis: 13.5rem; }
     }
+
+    /* tc-uix-clean-theme-v1 */
+    #sidebar { transition: width 0.2s ease, flex-basis 0.2s ease, opacity 0.2s ease; overflow: hidden; }
+    body.sidebar-collapsed #sidebar { width: 0 !important; flex-basis: 0 !important; opacity: 0; pointer-events: none; border: 0; }
+    .topbar-left { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+    .sidebar-toggle-btn { margin: 0; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #334155; font-size: 1rem; line-height: 1; cursor: pointer; flex: 0 0 auto; }
+    .sidebar-toggle-btn:hover { background: #f1f5f9; }
+    .lab-card { background: #ffffff; color: #0f172a; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .lab-card h3 { color: #0f172a; }
+    .lab-card label, .bench-creds label, .bench-cred-tools .check, .check { color: #475569; }
+    .lab-card input, .lab-card select { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    .lab-card .note { color: #475569; }
+    .bench-pick, .device-pick { background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; }
+    .bench-pick strong, .device-pick strong { color: #0f172a; }
+    .bench-pick .bench-route, .device-pick span { color: #047857; }
+    .bench-pick .note { color: #475569; }
+    .bench-order { color: #1d4ed8; }
+    .metric { background: #ffffff; color: #0f172a; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); }
+    .metric small { color: #64748b; }
+    .metric b { color: #0f172a; }
+    .summary { background: #f8fafc; border: 1px solid var(--line); color: #0f172a; }
+    .summary span { color: #047857; }
+    .path-row button { background: #e2e8f0; color: #0f172a; }
+    .clock-box { background: #ffffff; color: #0f172a; border: 1px solid var(--line); }
+    .clock-box small { color: #64748b; }
+    .clock { color: #047857; }
+    .clock-idle { color: #64748b; }
+    .meter { background: #e2e8f0; }
+    .meter span { background: #059669; }
+    .time-card { background: #ffffff; color: #0f172a; border: 1px solid var(--line); box-shadow: 0 12px 36px rgba(15, 23, 42, 0.18); }
+    .time-card h3 { color: #0f172a; }
+    .time-card .note { color: #475569; }
+    button.time-pick { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
+    #cert-time-cancel { background: #64748b; color: #fff; }
+    .rule-card { background: #ffffff; color: #0f172a; border: 1px solid var(--line); }
+    .rule-top .check { color: #475569; }
+    .rule-read, .rule-expect { background: #f8fafc; border: 1px solid var(--line); color: #0f172a; }
+    .rule-read small, .rule-expect small { color: #1d4ed8; }
+    .rule-read span, .rule-expect label, .rule-vs, .rule-hint { color: #475569; }
+    .rule-read code, .rule-expect input, .rule-expect select { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .rule-preview { background: #eff6ff; color: #1e40af; }
+    .rule-preview b { color: #1e3a8a; }
+    .criterion-head h3 { color: #1e40af; }
+    .criterion-head span { background: #e2e8f0; color: #0f172a; }
+    .advanced { color: #475569; }
   </style>
 </head>
 <body>
@@ -299,9 +344,12 @@
   </aside>
   <div class="workspace">
     <header class="topbar">
-      <div>
-        <h1 id="page-title">Medición en vivo</h1>
-        <p id="page-subtitle">Dos bancos: A (LAN1–LAN4) y B (LAN5–LAN8). Después Wi‑Fi 5 y 2.4 por banco.</p>
+      <div class="topbar-left">
+        <button type="button" id="sidebar-toggle" class="sidebar-toggle-btn" title="Mostrar / ocultar menú lateral" aria-label="Mostrar u ocultar menú lateral" aria-expanded="true">☰</button>
+        <div>
+          <h1 id="page-title">Medición en vivo</h1>
+          <p id="page-subtitle">Dos bancos: A (LAN1–LAN4) y B (LAN5–LAN8). Después Wi‑Fi 5 y 2.4 por banco.</p>
+        </div>
       </div>
       <div class="badges">
         <button type="button" id="btn-sync-profiles" class="sync-rules-btn" title="Actualizar reglas DUT desde Supabase">Sincronizar reglas</button>
@@ -1487,8 +1535,11 @@
         const marks = [...(job.log || "").matchAll(/MODEL=([A-Za-z0-9][A-Za-z0-9._-]{0,39})/g)];
         if (marks.length) applyDetectedModel(marks[marks.length - 1][1]);
       }
-      banner.hidden = !job.running && !job.message;
-      banner.textContent = job.message || "";
+      if (job.running) {
+        postRunBlank = false;
+      }
+      banner.hidden = postRunBlank || (!job.running && !job.message);
+      banner.textContent = banner.hidden ? "" : (job.message || "");
       if (
         !job.running &&
         portalFeedback &&
@@ -1504,10 +1555,14 @@
           );
         }
       }
-      if (job.log) {
+      if (job.log && (job.running || !postRunBlank)) {
         log.hidden = false;
         log.textContent = job.log;
         logDownload.hidden = false;
+      } else if (postRunBlank && !job.running) {
+        log.hidden = true;
+        log.textContent = "";
+        logDownload.hidden = true;
       }
       if (job.running) {
         preflightAnnounced = false;
@@ -1536,7 +1591,9 @@
       }
       jobWasRunning = Boolean(job.running);
       if (job.bench_identities && !job.running) {
-        if (suppressBenchIdentitiesPoll) {
+        if (postRunBlank) {
+          /* Mantener limpio tras terminar corrida hasta nuevo Buscar */
+        } else if (suppressBenchIdentitiesPoll) {
           suppressBenchIdentitiesPoll = false;
         } else {
           if (job.bench_identities.A) benchIdentities.A = job.bench_identities.A;
@@ -1545,7 +1602,9 @@
         }
       }
       if (!job.running) {
-        if (suppressBenchReadingsPoll) {
+        if (postRunBlank) {
+          /* Sin datos de corrida anterior */
+        } else if (suppressBenchReadingsPoll) {
           suppressBenchReadingsPoll = false;
         } else if (job.bench_readings) {
           applyBenchReadings(job.bench_readings);
@@ -1558,8 +1617,15 @@
         }
       }
       if (!job.running && job.latest_run_id && job.latest_run_id !== latest) {
+        latest = job.latest_run_id;
         finishCertBenchCleanup(job);
-        location.assign("/run/" + job.latest_run_id);
+        if (window.location.pathname.startsWith("/run/")) {
+          try {
+            history.replaceState(null, "", "/");
+          } catch (_err) {
+            /* ignore */
+          }
+        }
       }
     }
 
@@ -2156,6 +2222,34 @@
     let activeCertBenchId = "";
     let suppressBenchReadingsPoll = false;
     let suppressBenchIdentitiesPoll = false;
+    let postRunBlank = false;
+    (function initCollapsibleSidebar() {
+      const toggle = document.getElementById("sidebar-toggle");
+      const key = "tc-sidebar-collapsed";
+      function apply(collapsed) {
+        document.body.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+        if (toggle) {
+          toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+          toggle.title = collapsed ? "Mostrar menú lateral" : "Ocultar menú lateral";
+        }
+      }
+      try {
+        apply(localStorage.getItem(key) === "1");
+      } catch (_err) {
+        apply(false);
+      }
+      if (toggle) {
+        toggle.addEventListener("click", () => {
+          const next = !document.body.classList.contains("sidebar-collapsed");
+          apply(next);
+          try {
+            localStorage.setItem(key, next ? "1" : "0");
+          } catch (_err) {
+            /* ignore */
+          }
+        });
+      }
+    })();
     let statusPollPaused = 0;
     let statusPollInFlight = false;
     let statusPollGapMs = 2000;
@@ -3252,13 +3346,19 @@
         paintBenchCard(id, {});
         paintReadingBench(id, {});
       }
+      lastReading = {};
+      lastIdentity = {};
+      if (typeof paintReading === "function") paintReading(null);
       saveBenchInventoryToStorage();
+      syncSidebarDevice();
+      applyTechnologyLock(false);
     }
 
     async function persistClearBenchReading(benchId) {
       try {
         await fetch("/api/benches/clear-reading", {
           method: "POST",
+          keepalive: true,
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({token, bench_id: benchId || ""})
         });
@@ -3270,28 +3370,29 @@
     function finishCertBenchCleanup(job) {
       const fromJob = job && job.bench_id ? String(job.bench_id).toUpperCase() : "";
       const benchId = activeCertBenchId || fromJob || "";
-      const dualRun = !benchId && stationPortCount >= 8;
+      const clearScope = benchId === "A" || benchId === "B" ? benchId : "";
       activeCertBenchId = "";
-      if (dualRun) {
-        suppressBenchReadingsPoll = false;
-        if (job && job.bench_readings) {
-          applyBenchReadings(job.bench_readings);
-        }
-        const hint =
-          job && job.exit_code === 0
-            ? "Throughput A+B terminado."
-            : "Throughput A+B finalizado.";
-        setPortalFeedback(hint + " Puedes volver a pulsar 2 · Throughput A+B o ver Historial.");
-        return;
-      }
+      postRunBlank = true;
       suppressBenchReadingsPoll = true;
-      clearBenchReadingUi(benchId);
-      persistClearBenchReading(benchId);
+      suppressBenchIdentitiesPoll = true;
+      clearBenchReadingUi(clearScope);
+      persistClearBenchReading(clearScope);
+      banner.hidden = true;
+      banner.textContent = "";
+      log.hidden = true;
+      log.textContent = "";
+      logDownload.hidden = true;
+      const hdrRun = document.getElementById("header-run");
+      if (hdrRun) hdrRun.textContent = "—";
+      const liveDetail = document.getElementById("live-detail");
+      if (liveDetail) liveDetail.textContent = "Sin medición.";
+      const portalLiveDetail = document.getElementById("portal-live-detail");
+      if (portalLiveDetail) portalLiveDetail.textContent = "Sin medición activa.";
       const hint =
         job && job.exit_code === 0
           ? "Certificación terminada."
-          : "Certificación finalizada (éxito o falla).";
-      setPortalFeedback(hint + " Lectura limpiada; consulta Historial de mediciones.");
+          : "Certificación finalizada.";
+      setPortalFeedback(hint + " Pantalla limpia para el siguiente equipo; consulta Historial de mediciones.");
     }
 
     function paintBenchIdentities(map) {
@@ -3326,6 +3427,9 @@
     }
 
     async function discoverBenches(scope) {
+      postRunBlank = false;
+      suppressBenchReadingsPoll = false;
+      suppressBenchIdentitiesPoll = false;
       pauseStatusPoll();
       try {
       const mode = normalizeBenchScope(scope);
