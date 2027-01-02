@@ -35,9 +35,24 @@ def execute_port_remap(
 
     config_path = Path(config_path)
     if restore_backup:
-        src = Path(restore_backup)
-        if not src.is_file():
-            return {"ok": False, "error": "Respaldo no encontrado", "messages": [], "inventory": {}}
+        if restore_backup.lower() == "latest":
+            candidates = sorted(
+                (p for p in config_path.parent.glob(f"{config_path.name}.bak*") if p.is_file()),
+                key=lambda p: p.stat().st_mtime_ns,
+                reverse=True,
+            )
+            if not candidates:
+                return {
+                    "ok": False,
+                    "error": f"No hay archivos de respaldo ({config_path.name}.bak-*) en {config_path.parent}.",
+                    "messages": [],
+                    "inventory": {},
+                }
+            src = candidates[0]
+        else:
+            src = Path(restore_backup)
+            if not src.is_file():
+                return {"ok": False, "error": "Respaldo no encontrado", "messages": [], "inventory": {}}
         from shutil import copy2
 
         from tc_net_cert.config.station_ports import backup_config, build_port_inventory

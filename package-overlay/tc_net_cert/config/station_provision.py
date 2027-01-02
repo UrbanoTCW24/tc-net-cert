@@ -23,6 +23,12 @@ _BOOT_STARTED = False
 
 _REGISTER_SQL = """
     select public.register_lab_station(
+        %(fingerprint)s, %(hostname)s, %(country)s, %(app_version)s, %(layout)s, %(requested)s, %(mac_host)s
+    )
+"""
+
+_REGISTER_SQL_LEGACY = """
+    select public.register_lab_station(
         %(fingerprint)s, %(hostname)s, %(country)s, %(app_version)s, %(layout)s, %(requested)s
     )
 """
@@ -105,6 +111,7 @@ def _register_rpc(
     app_version: str,
     layout: str,
     requested: str,
+    mac_host: str = "",
 ) -> tuple[str, str]:
     connection, error = _connect(env_path)
     if connection is None:
@@ -116,6 +123,7 @@ def _register_rpc(
         "app_version": app_version,
         "layout": layout,
         "requested": requested or None,
+        "mac_host": (mac_host or "").strip().lower(),
     }
     try:
         with connection:
@@ -127,9 +135,19 @@ def _register_rpc(
                         return str(row[0]), ""
                 except Exception as exc:
                     sqlstate = str(getattr(exc, "sqlstate", "") or "")
+                    if sqlstate == "42883":
+                        try:
+                            connection.rollback()
+                            cursor.execute(_REGISTER_SQL_LEGACY, payload)
+                            row = cursor.fetchone()
+                            if row and row[0]:
+                                return str(row[0]), ""
+                        except Exception:
+                            connection.rollback()
                     missing = sqlstate == "42883" or "register_lab_station" in str(exc).lower()
                     missing_table = sqlstate == "42P01" or "lab_stations" in str(exc).lower()
                     if missing or missing_table:
+                        connection.rollback()
                         return _register_fallback(cursor, connection, payload)
                     return "", str(exc)[:160]
         return "", "Registro vacío."
@@ -259,6 +277,18 @@ def provision_station(
     country = resolve_country_code(config.station)
     layout = bench_layout_label(len(config.ports))
     requested = "" if station_placeholder(config.station) else config.station.strip().upper()
+    mac_host = str(getattr(config, "management_mac", "") or "").strip().lower()
+    if not mac_host:
+        try:
+            from tc_net_cert.core.executor import SystemExecutor
+            from tc_net_cert.network.discovery import discover_interfaces
+            from tc_net_cert.network.management import detect_management
+
+            _ex = SystemExecutor()
+            _plane = detect_management(_ex, discover_interfaces(_ex))
+            mac_host = str(getattr(_plane, "mac", "") or "").strip().lower()
+        except Exception:
+            mac_host = ""
 
     code, error = _register_rpc(
         env_file,
@@ -268,6 +298,7 @@ def provision_station(
         app_version=__version__,
         layout=layout,
         requested=requested,
+        mac_host=mac_host,
     )
     if not code:
         cached = read_identity_cache()
@@ -278,7 +309,7 @@ def provision_station(
             return {"ok": False, "error": error or "No se pudo registrar la estación.", "station_code": ""}
 
     config_updated = False
-    if station_placeholder(config.station) or force_config_write:
+    if station_placeholder(config.station) or force_config_write or (bool(mac_host) and code.startswith("LAB-")):
         if config.station != code:
             config.station = code
             try:
@@ -294,6 +325,7 @@ def provision_station(
 
     identity = {
         "station_code": code,
+        "mac_host": mac_host,
         "install_fingerprint": fingerprint,
         "hostname": hostname,
         "country_code": country,

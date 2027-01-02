@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/). Versión en `
 
 ## [Unreleased]
 
+## [1.3.12] - 2027-01-02
+
+### Added
+- **Dashboard de producción (por hora y por día):** nuevo módulo en el menú lateral con KPIs, gráficos apilados PASS/FAIL (00h–23h y rango de 7/14/30/90 días o días activos), paginación en tablas, filtros tipo Excel (AutoFilter con buscador, checkboxes y ordenamiento) y exportación a Excel `.xlsx` de 3 hojas (`GET /api/stats/export-excel`).
+- **Módulo Wi-Fi — Historial Wi-Fi:** nueva sub-pestaña con KPIs (PASS/FAIL y promedios 5.0/2.4 GHz), columnas dedicadas y amplias para **SSID 5.0 GHz** y **SSID 2.4 GHz**, filtros tipo Excel por columna, paginación y exportación `.xlsx` respetando los filtros activos (`POST /api/wifi/export-excel`).
+- **Exportación ETL a Excel (`.xlsx`) por rango de fechas en Historial:** generador nativo OOXML sin dependencias externas (`tc_net_cert.storage.etl_excel`) con 2 hojas (`Corridas_ETL` de 32 columnas y `Resumen_ETL`) vía `GET /api/runs/export-excel`.
+- **Multi-país (`GUA`, `DOM`, `CR`) y multi-cliente (`CLA`, `TIG`, `MOV`):** contexto sincronizado con Supabase y TC-LAB Fleet Central (comando remoto `set_station_context`), pestañas editables de País/Cliente y catálogo en *Ajustes y referencia*.
+- **Scrapers modulares por marca y modelo:** registro en `dut/registry.py` + `dut/scrapers/` y tabla editable por modelo en *Ajustes y referencia*.
+- **Control remoto de permisos desde TC-LAB Fleet Central:** comando `set_tool_access` y estado local `access_state.json` (nunca bloquea por falta de Internet; solo bloquea/desbloquea por orden explícita de HQ).
+- **Instalación limpia para PCs nuevas:** `install-lab-from-github.sh` ahora ejecuta automáticamente la configuración de red (`configure-station-network.sh`: Ethernet administrativa fija + perfiles `TC-LAB-LAN1..LAN8` + Wi-Fi libre para DUT), el timer de sincronización cada 2 horas (`install-sync-timer.sh`) y el enrolamiento completo en TC-LAB Fleet Central.
+
+### Changed
+- **Identidad anclada a `mac_host`:** `register_lab_station` identifica cada estación por su MAC de gestión antes de emitir un código `LAB-NNN` nuevo.
+- **Sincronización en lote cada 2 horas:** difiere el envío por corrida al timer `tc-net-cert-sync.timer` para evitar sobrecarga por corrida individual.
+- **UI/UX del panel:** menú lateral colapsable (`◀`/`❯`) sin subtítulo "Consola local", pie simplificado a `Nombre del Laboratorio: LAB-NNN`, tarjetas blancas uniformes, estado limpio al refrescar (`F5`) o reiniciar el servicio, tabla compacta de Criterios de certificación con guardado por tecnología activa y notificaciones toast.
+
+### Fixed
+- Botón `2 · Certificar` bloqueado tras `Buscar`, visibilidad de botones con `[hidden]` (`Actualizar software`, `Detener búsqueda`), restauración automática de respaldo (`restore_backup="latest"`), actualización OTA aislada vía `systemd-run`, y rendimiento del catálogo de corridas.
+
+[1.3.12]: https://github.com/UrbanoTCW24/tc-net-cert/compare/v1.3.11...v1.3.12
+
 ## [1.3.11] - 2026-12-31
 
 ### Fixed

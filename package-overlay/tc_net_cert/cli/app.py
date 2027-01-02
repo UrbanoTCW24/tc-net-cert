@@ -677,6 +677,11 @@ def _test(
     allow_partial: bool = False,
     confirm_management_move: str = "",
 ) -> None:
+    from tc_net_cert.config.access_control import require_access_allowed
+
+    _acc_ok, _acc_msg = require_access_allowed()
+    if not _acc_ok:
+        raise ToolError(_acc_msg)
     config, _path = _load(ctx)
     if duration is not None:
         if duration not in config.iperf.allowed_durations:

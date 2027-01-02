@@ -353,7 +353,8 @@ def refresh_portal_links(executor: Executor, port_macs: dict[str, str]) -> list[
             ["nmcli", "-g", "GENERAL.STATE", "device", "show", iface],
             timeout=10,
         )
-        connected = "connected" in (state.stdout or "").lower()
+        state_out = (state.stdout or "").strip().lower()
+        connected = state_out.startswith("100")
         if has_ip and connected:
             notes.append(f"{iface}: enlace listo (sin reiniciar NM)")
             continue
@@ -433,6 +434,7 @@ def ensure_management_mac_in_config(config_path) -> tuple[str, bool]:
 
     from tc_net_cert.config.loader import config_to_document, load_config, normalize_mac, parse_config, save_config
     from tc_net_cert.config.station_ports import backup_config
+    from tc_net_cert.core.executor import SystemExecutor
     from tc_net_cert.network.discovery import discover_interfaces, index_by_mac
 
     path = _Path(config_path)
