@@ -246,7 +246,7 @@ def _detail(
         "run_id": run_id,
         "verdict": verdict,
         "headline": (
-            "Sin medición. Cada ficha muestra el enlace actual, no el resultado de la última corrida."
+            ""
             if not running and not measuring
             else _headline(run_id, verdict, rows, running, measuring, log=log)
         ),
