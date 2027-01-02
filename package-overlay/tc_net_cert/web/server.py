@@ -116,6 +116,12 @@ def serve(
     if host not in {"127.0.0.1", "localhost", "::1"}:
         raise RuntimeError("Refusing to bind a non-loopback address. The dashboard is local only.")
     _PANEL_BOOT = secrets.token_urlsafe(12)
+    try:
+        from tc_net_cert.storage.bench_identity import clear_all_bench_readings
+
+        clear_all_bench_readings()
+    except Exception:
+        pass
     root = _runs_root(config)
     state = Path.home() / ".local" / "state" / "tc-net-cert"
     if os.geteuid() == 0:

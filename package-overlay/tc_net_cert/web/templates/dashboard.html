@@ -6049,6 +6049,48 @@
       loadStationCtx(false);
       setTimeout(() => loadStationCtx(true), 2500);
     })();
+
+    /* tc-fresh-on-refresh-v12 */
+    (function initCleanOnRefresh() {
+      postRunBlank = true;
+      suppressBenchReadingsPoll = true;
+      suppressBenchIdentitiesPoll = true;
+      try {
+        sessionStorage.removeItem("tc-last-identity");
+        sessionStorage.removeItem("tc-bench-inventories");
+      } catch (_err) {
+        /* ignore */
+      }
+      if (window.location.pathname.startsWith("/run/")) {
+        try {
+          history.replaceState(null, "", "/");
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+      if (typeof clearBenchReadingUi === "function") {
+        clearBenchReadingUi("");
+      }
+      const hdrRun = document.getElementById("header-run");
+      if (hdrRun) hdrRun.textContent = "—";
+      const liveBanner = document.getElementById("banner");
+      if (liveBanner) {
+        liveBanner.hidden = true;
+        liveBanner.textContent = "";
+      }
+      fetch("/api/status?t=" + Date.now(), { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((st) => {
+          if (st && st.running) {
+            postRunBlank = false;
+            suppressBenchReadingsPoll = false;
+            suppressBenchIdentitiesPoll = false;
+          } else if (typeof persistClearBenchReading === "function") {
+            persistClearBenchReading("");
+          }
+        })
+        .catch(() => {});
+    })();
   </script>
 </body>
 </html>
