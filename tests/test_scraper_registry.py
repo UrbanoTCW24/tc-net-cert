@@ -95,3 +95,48 @@ def test_invalid_family_rejected():
                 reader=lambda *a, **kw: {"ok": False},
             )
         )
+
+
+def test_country_and_client_specificity():
+    register_scraper(
+        ScraperPlugin(
+            name="kaon-global",
+            family="emta",
+            portal_kind="kaon",
+            matcher=lambda st, ch, h, fp: "kaon" in h.lower(),
+            reader=lambda *a, **kw: {"ok": True, "scraper": "global"},
+            priority=100,
+            countries=("*",),
+            clients=("*",),
+        )
+    )
+    register_scraper(
+        ScraperPlugin(
+            name="kaon-dom",
+            family="emta",
+            portal_kind="kaon-dom",
+            matcher=lambda st, ch, h, fp: "kaon" in h.lower(),
+            reader=lambda *a, **kw: {"ok": True, "scraper": "dom"},
+            priority=100,
+            countries=("DOM",),
+            clients=("*",),
+        )
+    )
+    register_scraper(
+        ScraperPlugin(
+            name="kaon-dom-cla",
+            family="emta",
+            portal_kind="kaon-dom-cla",
+            matcher=lambda st, ch, h, fp: "kaon" in h.lower(),
+            reader=lambda *a, **kw: {"ok": True, "scraper": "dom-cla"},
+            priority=100,
+            countries=("DOM",),
+            clients=("CLA",),
+        )
+    )
+
+    assert match_scraper(200, "", "KAON CG-2200", {}, country_code="DOM", client_code="CLA").name == "kaon-dom-cla"
+    assert match_scraper(200, "", "KAON CG-2200", {}, country_code="DOM", client_code="TIG").name == "kaon-dom"
+    assert match_scraper(200, "", "KAON CG-2200", {}, country_code="GUA", client_code="CLA").name == "kaon-global"
+    assert match_scraper(200, "", "OTHER", {}, country_code="GUA", client_code="CLA", preferred_name="kaon-dom-cla").name == "kaon-dom-cla"
+

@@ -103,7 +103,7 @@ def save_run(config_path: Path, record: dict) -> SaveRunResult:
             software_version, hardware_version, tx_optical_power, rx_optical_power,
             working_voltage, bias_current, working_temperature, wlan_status, wlan_channel,
             ssid_24, ssid_50, wifi_password_24, wifi_password_50, throughput,
-            report_json, tool_number, tool_version
+            report_json, tool_number, tool_version, country_code, client_code
         ) values (
             %(run_id)s, %(measurement_key)s, %(local_run_id)s, %(kind)s,
             %(station)s, %(operator)s, %(verdict)s, %(model)s, %(device_type)s,
@@ -111,7 +111,8 @@ def save_run(config_path: Path, record: dict) -> SaveRunResult:
             %(tx_optical_power)s, %(rx_optical_power)s, %(working_voltage)s, %(bias_current)s,
             %(working_temperature)s, %(wlan_status)s, %(wlan_channel)s, %(ssid_24)s, %(ssid_50)s,
             %(wifi_password_24)s, %(wifi_password_50)s, %(throughput)s::jsonb,
-            %(report_json)s::jsonb, %(tool_number)s, %(tool_version)s
+            %(report_json)s::jsonb, %(tool_number)s, %(tool_version)s,
+            %(country_code)s, %(client_code)s
         )
         on conflict (run_id) where {ont_conflict_where} do update set
             local_run_id = coalesce(nullif(excluded.local_run_id, ''), ont_runs.local_run_id),
@@ -124,6 +125,8 @@ def save_run(config_path: Path, record: dict) -> SaveRunResult:
             verdict = excluded.verdict,
             tool_number = excluded.tool_number,
             tool_version = excluded.tool_version,
+            country_code = coalesce(nullif(excluded.country_code, ''), ont_runs.country_code),
+            client_code = coalesce(nullif(excluded.client_code, ''), ont_runs.client_code),
             model = coalesce(nullif(excluded.model, ''), ont_runs.model),
             device_type = coalesce(nullif(excluded.device_type, ''), ont_runs.device_type),
             serial = coalesce(nullif(excluded.serial, ''), ont_runs.serial),
@@ -150,7 +153,7 @@ def save_run(config_path: Path, record: dict) -> SaveRunResult:
         "software_version", "hardware_version", "tx_optical_power", "rx_optical_power",
         "working_voltage", "bias_current", "working_temperature", "wlan_status", "wlan_channel",
         "ssid_24", "ssid_50", "wifi_password_24", "wifi_password_50",
-        "tool_number", "tool_version",
+        "tool_number", "tool_version", "country_code", "client_code",
     )}
     ont_payload["run_id"] = validation_number
     ont_payload["measurement_key"] = ONT_MEASUREMENT_KEY
@@ -447,6 +450,16 @@ def _query_run_ids(config_path: Path, *, station: str = "") -> set[str] | None:
     return None
 
 
+def _active_ctx_field(key: str, default: str) -> str:
+    try:
+        from tc_net_cert.config.station_context import get_station_context
+
+        val = str(get_station_context().get(key) or "").strip().upper()
+        return val or default
+    except Exception:
+        return default
+
+
 def record_from_report(report: dict, *, station: str = "", operator: str = "") -> dict:
     """Build the Supabase row from a finished report.json (no Wi-Fi keys on resync)."""
     dut = report.get("dut") if isinstance(report.get("dut"), dict) else {}
@@ -481,7 +494,8 @@ def record_from_report(report: dict, *, station: str = "", operator: str = "") -
         "operator": str(report.get("operator") or operator),
         "verdict": str(report.get("global_verdict") or ""),
         "global_verdict": str(report.get("global_verdict") or ""),
-        "country_code": str(report.get("country_code") or "GT"),
+        "country_code": str(report.get("country_code") or _active_ctx_field("country_code", "GUA")),
+        "client_code": str(report.get("client_code") or _active_ctx_field("client_code", "CLA")),
         "bench_scope": str(report.get("bench_scope") or ""),
         "profile": str(report.get("profile") or ""),
         "speed_profile": str(report.get("speed_profile") or ""),

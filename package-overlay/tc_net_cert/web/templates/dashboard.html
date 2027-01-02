@@ -447,6 +447,13 @@
     [hidden].has-tc-icon,
     #btn-apply-update[hidden],
     #discover-cancel[hidden] { display: none !important; }
+
+    /* tc-uix-country-client-v9 */
+    .station-ctx-controls { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .station-ctx-select { width: auto !important; padding: 0.24rem 0.48rem !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; background: #f8fafc !important; color: #0f172a !important; font-size: clamp(0.68rem, 0.74vw, 0.78rem) !important; font-weight: 700 !important; cursor: pointer; line-height: 1.25; }
+    .station-ctx-select:hover { background: #eff6ff !important; border-color: #93c5fd !important; }
+    #select-station-country { color: #0369a1 !important; border-color: #bae6fd !important; background: #f0f9ff !important; }
+    #select-station-client { color: #047857 !important; border-color: #a7f3d0 !important; background: #ecfdf5 !important; }
   </style>
 </head>
 <body>
@@ -492,6 +499,18 @@
         </div>
       </div>
       <div class="badges">
+        <span class="station-ctx-controls" title="País y cliente activos (editables aquí y desde TC-LAB Fleet Central)">
+          <select id="select-station-country" class="station-ctx-select" aria-label="País de la estación">
+            <option value="GUA">GUA · Guatemala</option>
+            <option value="DOM">DOM · Rep. Dominicana</option>
+            <option value="CR">CR · Costa Rica</option>
+          </select>
+          <select id="select-station-client" class="station-ctx-select" aria-label="Cliente activo">
+            <option value="CLA">CLA · CLARO</option>
+            <option value="TIG">TIG · TIGO</option>
+            <option value="MOV">MOV · MOVISTAR</option>
+          </select>
+        </span>
         <button type="button" id="btn-sync-profiles" class="sync-rules-btn" title="Actualizar reglas DUT desde Supabase">Sincronizar reglas</button>
         <span id="profiles-sync-pill" class="pill" title="Perfiles en caché local">{{ profiles_meta.count | default(0) }} reglas</span>
         <span id="pkg-version" class="pill" title="Versión del software">v{{ app_version }}</span>
@@ -5552,6 +5571,96 @@
         el.classList.add("has-tc-icon");
         el.insertBefore(tpl.content.firstChild, el.firstChild);
       }
+    })();
+
+    /* tc-station-context-v9 */
+    (function initStationContextControls() {
+      const countrySel = document.getElementById("select-station-country");
+      const clientSel = document.getElementById("select-station-client");
+      if (!countrySel || !clientSel) return;
+      let ctxCache = null;
+
+      function fillSelects(ctx) {
+        if (!ctx || typeof ctx !== "object") return;
+        ctxCache = ctx;
+        const countries = Array.isArray(ctx.countries) && ctx.countries.length ? ctx.countries : [
+          { country_code: "GUA", name: "Guatemala" },
+          { country_code: "DOM", name: "República Dominicana" },
+          { country_code: "CR", name: "Costa Rica" },
+        ];
+        const clients = Array.isArray(ctx.clients) && ctx.clients.length ? ctx.clients : [
+          { code: "CLA", name: "CLARO" },
+          { code: "TIG", name: "TIGO" },
+          { code: "MOV", name: "MOVISTAR" },
+        ];
+        const map = ctx.country_clients || {};
+        countrySel.replaceChildren();
+        for (const c of countries) {
+          const opt = document.createElement("option");
+          opt.value = c.country_code;
+          opt.textContent = c.country_code + " · " + c.name;
+          countrySel.append(opt);
+        }
+        countrySel.value = ctx.country_code || countries[0].country_code;
+
+        const allowed = map[countrySel.value] || clients.map((x) => x.code);
+        clientSel.replaceChildren();
+        for (const cl of clients) {
+          if (!allowed.includes(cl.code)) continue;
+          const opt = document.createElement("option");
+          opt.value = cl.code;
+          opt.textContent = cl.code + " · " + cl.name;
+          clientSel.append(opt);
+        }
+        if (ctx.client_code && allowed.includes(ctx.client_code)) {
+          clientSel.value = ctx.client_code;
+        }
+      }
+
+      async function loadCtx(syncRemote) {
+        try {
+          const r = await fetch("/api/station/context" + (syncRemote ? "?sync=1" : ""), { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          if (data && data.ok) fillSelects(data);
+        } catch (_err) {
+          /* offline fallback */
+        }
+      }
+
+      async function saveCtx() {
+        countrySel.disabled = true;
+        clientSel.disabled = true;
+        try {
+          const r = await fetch("/api/station/context", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token,
+              country_code: countrySel.value,
+              client_code: clientSel.value,
+            }),
+          });
+          const data = await r.json();
+          if (data && data.ok) {
+            fillSelects(data);
+            if (typeof refreshSystemStatus === "function") refreshSystemStatus();
+          }
+        } catch (_err) {
+          /* ignore */
+        } finally {
+          countrySel.disabled = false;
+          clientSel.disabled = false;
+        }
+      }
+
+      countrySel.addEventListener("change", saveCtx);
+      clientSel.addEventListener("change", saveCtx);
+      document.getElementById("btn-sync-profiles")?.addEventListener("click", () => {
+        setTimeout(() => loadCtx(true), 1200);
+      });
+      loadCtx(false);
+      setTimeout(() => loadCtx(true), 2500);
     })();
   </script>
 </body>

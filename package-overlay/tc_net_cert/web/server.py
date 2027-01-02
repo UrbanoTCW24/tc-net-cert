@@ -345,6 +345,22 @@ def _handler(
                     },
                 )
                 return
+            if path == "/api/station/context":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                from tc_net_cert.config.station_context import get_station_context, sync_catalog_from_supabase
+                from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
+
+                config, _ports = self._station_view()
+                parsed = urlparse(self.path)
+                qs = parse_qs(parsed.query)
+                if (qs.get("sync") or ["0"])[0] in {"1", "true", "yes"}:
+                    payload = sync_catalog_from_supabase(env_path=supabase_env_path(), station_code=config.station)
+                else:
+                    payload = get_station_context()
+                self._json(200, payload)
+                return
             if path == "/api/tool/identity":
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
@@ -488,6 +504,7 @@ def _handler(
                 "/api/reference/import",
                 "/api/sync",
                 "/api/profiles/sync",
+                "/api/station/context",
                 "/api/tool/identity",
                 "/api/system/update",
                 "/api/system/update/check",
@@ -895,13 +912,32 @@ def _handler(
             if path == "/api/sync":
                 self._json(200, _sync_unsent(root, config))
                 return
-            if path == "/api/profiles/sync":
-                from tc_net_cert.config.remote_sync import sync_profiles
+            if path == "/api/station/context":
+                from tc_net_cert.config.station_context import set_station_context
                 from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
 
-                country = str(body.get("country_code") or "").strip().upper()
-                result = sync_profiles(country_code=country, station=config.station, env_path=supabase_env_path())
-                self._json(200 if result.get("ok") else 409, {"ok": bool(result.get("ok")), **result})
+                cc = str(body.get("country_code") or "").strip().upper()
+                cl = str(body.get("client_code") or "").strip().upper()
+                updated = set_station_context(
+                    country_code=cc,
+                    client_code=cl,
+                    source="panel",
+                    sync_cloud=True,
+                    station_code=config.station,
+                    env_path=supabase_env_path(),
+                )
+                self._json(200, updated)
+                return
+            if path == "/api/profiles/sync":
+                from tc_net_cert.config.remote_sync import sync_profiles
+                from tc_net_cert.config.station_context import country_to_iso2, sync_catalog_from_supabase
+                from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
+
+                env_p = supabase_env_path()
+                ctx = sync_catalog_from_supabase(env_path=env_p, station_code=config.station)
+                country = str(body.get("country_code") or "").strip().upper() or country_to_iso2(ctx.get("country_code") or "GUA", ctx.get("countries"))
+                result = sync_profiles(country_code=country, station=config.station, env_path=env_p)
+                self._json(200 if result.get("ok") else 409, {"ok": bool(result.get("ok")), **result, "station_context": ctx})
                 return
             if path == "/api/tool/identity":
                 from tc_net_cert.config.remote_sync import get_or_register_tool_identity, resolve_country_code

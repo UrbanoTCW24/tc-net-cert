@@ -901,8 +901,23 @@ def discover_portal(
             result["profile"] = choice["model"]
         return result
     from tc_net_cert.dut.registry import match_scraper
+    from tc_net_cert.config.station_context import get_station_context, resolve_assigned_scraper
 
-    custom_plugin = match_scraper(status, challenge or "", home or "", fingerprint)
+    _ctx = get_station_context()
+    _pref = resolve_assigned_scraper(
+        str(choice.get("model") or fingerprint.get("model") or ""),
+        country_code=_ctx["country_code"],
+        client_code=_ctx["client_code"],
+    )
+    custom_plugin = match_scraper(
+        status,
+        challenge or "",
+        home or "",
+        fingerprint,
+        country_code=_ctx["country_code"],
+        client_code=_ctx["client_code"],
+        preferred_name=_pref,
+    )
     if custom_plugin is not None:
         found = custom_plugin.reader(
             host,
@@ -1304,9 +1319,24 @@ def read_portal(
         return found
     fingerprint = fingerprint_portal(status, challenge, home or "")
     from tc_net_cert.dut.registry import match_scraper
+    from tc_net_cert.config.station_context import get_station_context, resolve_assigned_scraper
 
     portal_kind = fingerprint.get("portal_kind") or ""
-    custom_plugin = match_scraper(status, challenge or "", home or "", fingerprint)
+    _ctx = get_station_context()
+    _pref = resolve_assigned_scraper(
+        str(form_model or fingerprint.get("model") or ""),
+        country_code=_ctx["country_code"],
+        client_code=_ctx["client_code"],
+    )
+    custom_plugin = match_scraper(
+        status,
+        challenge or "",
+        home or "",
+        fingerprint,
+        country_code=_ctx["country_code"],
+        client_code=_ctx["client_code"],
+        preferred_name=_pref,
+    )
     if custom_plugin is not None:
         found = custom_plugin.reader(
             host,
