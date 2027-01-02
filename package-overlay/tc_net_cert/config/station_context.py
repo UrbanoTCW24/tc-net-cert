@@ -624,6 +624,7 @@ def save_scraper_assignment(
     _write_disk(disk)
 
     cloud_saved = False
+    cloud_error = ""
     conn = _connect_supabase(env_path)
     if conn is not None:
         try:
@@ -640,8 +641,8 @@ def save_scraper_assignment(
                         {"m": m, "cc": cc, "cl": cl, "sn": sname},
                     )
                     cloud_saved = True
-        except Exception:
-            pass
+        except Exception as exc:
+            cloud_error = str(exc)[:140]
         finally:
             try:
                 conn.close()
@@ -654,6 +655,7 @@ def save_scraper_assignment(
         "client_code": cl,
         "scraper_name": sname,
         "cloud_saved": cloud_saved,
+        "cloud_error": cloud_error,
     }
 
 
