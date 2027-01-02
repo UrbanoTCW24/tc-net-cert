@@ -403,6 +403,44 @@
     .tc-ico { width: 1em; height: 1em; min-width: 14px; min-height: 14px; flex: 0 0 auto; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
     .sound-toggle-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.52rem; }
     .sidebar-toggle-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.38rem 0.52rem; }
+
+    /* tc-uix-history-v7 */
+    button.sidebar-edge-tab,
+    button.sidebar-edge-tab.has-tc-icon { display: none; }
+    body.sidebar-collapsed button.sidebar-edge-tab,
+    body.sidebar-collapsed button.sidebar-edge-tab.has-tc-icon { display: flex; align-items: center; justify-content: center; }
+
+    .device-card { padding: 0.7rem 0.75rem; }
+    .device-card-main { display: flex; align-items: center; gap: 0.65rem; margin-top: 0.45rem; }
+    .device-tech-icon { width: 2.35rem; height: 2.35rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; background: rgba(148, 163, 184, 0.14); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.25); transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+    .device-tech-icon svg { width: 1.35rem; height: 1.35rem; stroke: currentColor; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .device-card[data-tech="ont"] .device-tech-icon { background: rgba(34, 211, 238, 0.14); color: #22d3ee; border-color: rgba(34, 211, 238, 0.38); }
+    .device-card[data-tech="emta"] .device-tech-icon { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.42); }
+    .device-card[data-tech="wifi"] .device-tech-icon { background: rgba(96, 165, 250, 0.16); color: #60a5fa; border-color: rgba(96, 165, 250, 0.42); }
+    .device-card-info { min-width: 0; flex: 1; }
+    #sidebar-device-name { font-size: 0.84rem; font-weight: 700; color: #f8fafc; overflow-wrap: anywhere; line-height: 1.2; }
+    #sidebar-device-kind { display: inline-block; margin-top: 0.2rem; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; color: #94a3b8; text-transform: uppercase; }
+    .device-card[data-tech="ont"] #sidebar-device-kind { color: #67e8f9; }
+    .device-card[data-tech="emta"] #sidebar-device-kind { color: #fcd34d; }
+    .device-card[data-tech="wifi"] #sidebar-device-kind { color: #93c5fd; }
+
+    .history-tech-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.55rem 0 0.75rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
+    button.history-tech-tab { display: inline-flex; align-items: center; gap: 0.42rem; width: auto; margin: 0; padding: 0.42rem 0.78rem; border: 1px solid var(--line); border-radius: 9px; background: #f8fafc; color: #334155; font-size: clamp(0.74rem, 0.78vw, 0.84rem); font-weight: 600; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+    button.history-tech-tab:hover { background: #eef2f7; color: #0f172a; }
+    button.history-tech-tab[hidden] { display: none; }
+    button.history-tech-tab .tab-count { padding: 0.06rem 0.42rem; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 0.72em; font-weight: 700; font-variant-numeric: tabular-nums; }
+    button.history-tech-tab.active { background: #1d4e89; border-color: #1d4e89; color: #ffffff; }
+    button.history-tech-tab.active .tab-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    button.history-tech-tab.tech-gpon.active { background: #0e7490; border-color: #0e7490; }
+    button.history-tech-tab.tech-docsis.active { background: #b45309; border-color: #b45309; }
+    button.history-tech-tab.tech-wifi.active { background: #2563eb; border-color: #2563eb; }
+
+    .history-tools { flex-wrap: wrap; gap: 0.65rem 1rem; }
+    .pager { flex-wrap: wrap; gap: 0.45rem; }
+    .history-size-wrap { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; font-size: clamp(0.72rem, 0.76vw, 0.82rem); color: #475569; white-space: nowrap; }
+    #history-page-size { width: auto; min-width: 4.3rem; padding: 0.36rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; font-size: clamp(0.72rem, 0.78vw, 0.84rem); font-weight: 600; cursor: pointer; }
+    #history-page { font-size: clamp(0.74rem, 0.8vw, 0.85rem); font-weight: 600; color: #334155; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 0.2rem; }
+    #history-next.has-tc-icon { flex-direction: row-reverse; }
   </style>
 </head>
 <body>
@@ -415,11 +453,15 @@
       </div>
       <button type="button" id="sidebar-collapse-btn" class="side-brand-collapse" title="Contraer menú lateral" aria-label="Contraer menú lateral">◀</button>
     </div>
-    <div class="device-card">
-      <p class="label">Equipo en bancos (LAN certificación)</p>
-      <p id="sidebar-device-name">{{ sidebar_device_name | default("Sin equipo en bancos", true) }}</p>
-      <p id="sidebar-device-kind">{{ sidebar_device_kind | default("LAB", true) }}</p>
-      <p class="note" style="margin:0.35rem 0 0;font-size:0.68rem;opacity:0.85;">La LAN de administración (Internet/sync) no entra al LAB ni al Buscar de bancos.</p>
+    <div class="device-card" id="sidebar-device-card" data-tech="none">
+      <p class="label">Equipo en bancos</p>
+      <div class="device-card-main">
+        <div id="sidebar-device-icon" class="device-tech-icon" aria-hidden="true"></div>
+        <div class="device-card-info">
+          <p id="sidebar-device-name">{{ sidebar_device_name | default("Sin equipo", true) }}</p>
+          <p id="sidebar-device-kind">{{ sidebar_device_kind | default("LAB", true) }}</p>
+        </div>
+      </div>
     </div>
     <nav>
       <div class="nav-label">Módulos de prueba</div>
@@ -875,12 +917,48 @@
       <div class="panel">
       <h2>Corridas</h2>
       <p class="note">Cada banco tiene su propia orden TC según el SN del equipo (Buscar en A y en B). Corrida A+B: dos órdenes, dos series; el certificado de cada banco usa su TC. «N mediciones» agrupa reintentos del mismo SN y banco.</p>
+      <div id="history-tech-tabs" class="history-tech-tabs" role="tablist" aria-label="Filtrar historial por tecnología">
+        <button type="button" class="history-tech-tab active" data-tech="ALL" role="tab" aria-selected="true">
+          <svg class="tc-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span>Todas</span>
+          <span class="tab-count" data-tech-count="ALL">0</span>
+        </button>
+        <button type="button" class="history-tech-tab tech-gpon" data-tech="GPON" role="tab" aria-selected="false">
+          <svg class="tc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="2"/><line x1="7" y1="17" x2="7.01" y2="17"/><line x1="11" y1="17" x2="11.01" y2="17"/><path d="M12 14v-3"/><path d="M8.5 8.5a5 5 0 0 1 7 0"/><path d="M5.5 5.5a9.2 9.2 0 0 1 13 0"/></svg>
+          <span>GPON</span>
+          <span class="tab-count" data-tech-count="GPON">0</span>
+        </button>
+        <button type="button" class="history-tech-tab tech-docsis" data-tech="DOCSIS" role="tab" aria-selected="false">
+          <svg class="tc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="13" width="20" height="7" rx="2"/><line x1="6" y1="16.5" x2="6.01" y2="16.5"/><line x1="10" y1="16.5" x2="10.01" y2="16.5"/><line x1="15" y1="16.5" x2="18" y2="16.5"/><path d="M7 13V6"/><path d="M17 13V6"/><circle cx="7" cy="5" r="1"/><circle cx="17" cy="5" r="1"/></svg>
+          <span>DOCSIS</span>
+          <span class="tab-count" data-tech-count="DOCSIS">0</span>
+        </button>
+        <button type="button" class="history-tech-tab tech-wifi" data-tech="WIFI" role="tab" aria-selected="false" hidden>
+          <svg class="tc-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+          <span>Wi-Fi</span>
+          <span class="tab-count" data-tech-count="WIFI">0</span>
+        </button>
+        <button type="button" class="history-tech-tab tech-other" data-tech="OTHER" role="tab" aria-selected="false" hidden>
+          <svg class="tc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="20" height="8" rx="2"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/><path d="M12 12V7"/><circle cx="12" cy="5.5" r="1.5"/></svg>
+          <span>Otras</span>
+          <span class="tab-count" data-tech-count="OTHER">0</span>
+        </button>
+      </div>
       <div class="history-tools">
         <div>
           <label for="sn-search">Buscar por SN</label>
           <input id="sn-search" type="text" placeholder="HWTC… o 48575443…" autocomplete="off" spellcheck="false">
         </div>
         <div class="pager">
+          <label class="history-size-wrap" for="history-page-size">
+            <span>Por pág.</span>
+            <select id="history-page-size" aria-label="Registros por página">
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
           <button id="load-runs" type="button">Cargar datos</button>
           <button id="sync-supabase" type="button">Enviar no enviadas</button>
           <button id="history-prev" type="button">Anterior</button>
@@ -1726,7 +1804,22 @@
     const historyPrev = document.getElementById("history-prev");
     const historyNext = document.getElementById("history-next");
     const historyEmpty = document.getElementById("history-empty");
-    const pageSize = 10;
+    const HISTORY_PAGE_SIZE_KEY = "tc-history-page-size";
+    const HISTORY_TECH_TAB_KEY = "tc-history-tech-tab";
+    let pageSize = 10;
+    try {
+      const savedSize = Number(localStorage.getItem(HISTORY_PAGE_SIZE_KEY) || "10");
+      if ([10, 20, 50, 100].includes(savedSize)) pageSize = savedSize;
+    } catch (_err) {
+      pageSize = 10;
+    }
+    let activeHistoryTech = "ALL";
+    try {
+      const savedTech = String(localStorage.getItem(HISTORY_TECH_TAB_KEY) || "ALL").toUpperCase();
+      if (["ALL", "GPON", "DOCSIS", "WIFI", "OTHER"].includes(savedTech)) activeHistoryTech = savedTech;
+    } catch (_err) {
+      activeHistoryTech = "ALL";
+    }
     const filterColumns = ["run_id", "bench_label", "serial", "mac", "brand", "model", "technology", "verdict", "started_at", "stored"];
     let historyRecords = [];
     let historyPageIndex = 0;
@@ -1762,7 +1855,43 @@
       return [...buckets.values()];
     }
 
+    function runTechBucket(run) {
+      const tech = String((run && run.technology) || "").trim().toUpperCase();
+      if (tech.includes("GPON") || tech.includes("ONT") || tech.includes("EPON") || tech.includes("XGS")) return "GPON";
+      if (tech.includes("DOCSIS") || tech.includes("EMTA") || tech.includes("CABLE")) return "DOCSIS";
+      if (tech.includes("WIFI") || tech.includes("WI-FI")) return "WIFI";
+      const model = String((run && run.model) || "").trim().toUpperCase().replace(/\s+/g, "");
+      if (model.startsWith("HG") || model.includes("HG8")) return "GPON";
+      if (model.startsWith("CG") || model.includes("CGNV") || model === "KAON") return "DOCSIS";
+      return "OTHER";
+    }
+
+    function paintHistoryTechTabs() {
+      const allGroups = groups();
+      const counts = { ALL: allGroups.length, GPON: 0, DOCSIS: 0, WIFI: 0, OTHER: 0 };
+      allGroups.forEach((members) => {
+        const bucket = runTechBucket(members[0]);
+        counts[bucket] = (counts[bucket] || 0) + 1;
+      });
+      if ((activeHistoryTech === "WIFI" && !counts.WIFI) || (activeHistoryTech === "OTHER" && !counts.OTHER)) {
+        activeHistoryTech = "ALL";
+      }
+      document.querySelectorAll("#history-tech-tabs .history-tech-tab").forEach((btn) => {
+        const tech = btn.dataset.tech || "ALL";
+        const count = counts[tech] || 0;
+        if (tech === "WIFI" || tech === "OTHER") {
+          btn.hidden = count === 0;
+        }
+        const badge = btn.querySelector("[data-tech-count]");
+        if (badge) badge.textContent = String(count);
+        const isActive = tech === activeHistoryTech;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      });
+    }
+
     function memberMatches(run) {
+      if (activeHistoryTech !== "ALL" && runTechBucket(run) !== activeHistoryTech) return false;
       const query = snSearch.value.trim().toLowerCase();
       if (query) {
         const haystack = [run.search, run.serial, run.run_id, run.bench_label, run.mac, run.brand, run.model].join(" ").toLowerCase();
@@ -1882,6 +2011,7 @@
     }
 
     function paintHistory() {
+      paintHistoryTechTabs();
       const matched = matchingGroups();
       const pages = Math.max(1, Math.ceil(matched.length / pageSize));
       historyPageIndex = Math.min(Math.max(historyPageIndex, 0), pages - 1);
@@ -1899,7 +2029,7 @@
         }
       });
       historyEmpty.hidden = matched.length !== 0;
-      historyPage.textContent = matched.length ? (historyPageIndex + 1) + " / " + pages : "0 / 0";
+      historyPage.textContent = matched.length ? (historyPageIndex + 1) + " / " + pages + " (" + matched.length + ")" : "0 / 0";
       historyPrev.disabled = historyPageIndex === 0 || matched.length === 0;
       historyNext.disabled = historyPageIndex >= pages - 1 || matched.length === 0;
       document.querySelectorAll(".col-filter").forEach((button) => {
@@ -2007,6 +2137,37 @@
     historyNext.addEventListener("click", () => {
       historyPageIndex += 1;
       paintHistory();
+    });
+    const historyPageSizeSelect = document.getElementById("history-page-size");
+    if (historyPageSizeSelect) {
+      historyPageSizeSelect.value = String(pageSize);
+      historyPageSizeSelect.addEventListener("change", () => {
+        const nextSize = Number(historyPageSizeSelect.value || "10");
+        if ([10, 20, 50, 100].includes(nextSize)) {
+          pageSize = nextSize;
+          try {
+            localStorage.setItem(HISTORY_PAGE_SIZE_KEY, String(pageSize));
+          } catch (_err) {
+            /* ignore */
+          }
+          historyPageIndex = 0;
+          paintHistory();
+        }
+      });
+    }
+    document.querySelectorAll("#history-tech-tabs .history-tech-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextTech = btn.dataset.tech || "ALL";
+        if (nextTech === activeHistoryTech) return;
+        activeHistoryTech = nextTech;
+        try {
+          localStorage.setItem(HISTORY_TECH_TAB_KEY, activeHistoryTech);
+        } catch (_err) {
+          /* ignore */
+        }
+        historyPageIndex = 0;
+        paintHistory();
+      });
     });
 
     function renderRuns(runs) {
@@ -5280,6 +5441,59 @@
       for (const id of ["cards-bank-a", "cards-bank-b", "portal-cards-bank-a", "portal-cards-bank-b"]) {
         const host = document.getElementById(id);
         if (host) obs.observe(host, { childList: true, subtree: true });
+      }
+    })();
+
+    /* tc-history-device-v7 */
+    (function initHistoryAndDeviceV7() {
+      const TECH_ICONS = {
+        emta: '<rect x="2" y="13" width="20" height="7" rx="2"/><line x1="6" y1="16.5" x2="6.01" y2="16.5"/><line x1="10" y1="16.5" x2="10.01" y2="16.5"/><line x1="15" y1="16.5" x2="18" y2="16.5"/><path d="M7 13V6"/><path d="M17 13V6"/><circle cx="7" cy="5" r="1"/><circle cx="17" cy="5" r="1"/>',
+        ont: '<rect x="3" y="14" width="18" height="6" rx="2"/><line x1="7" y1="17" x2="7.01" y2="17"/><line x1="11" y1="17" x2="11.01" y2="17"/><path d="M12 14v-3"/><path d="M8.5 8.5a5 5 0 0 1 7 0"/><path d="M5.5 5.5a9.2 9.2 0 0 1 13 0"/>',
+        wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/>',
+        none: '<rect x="2" y="12" width="20" height="8" rx="2"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/><line x1="15" y1="16" x2="18" y2="16"/><path d="M12 12V7"/><circle cx="12" cy="5.5" r="1.5"/>',
+      };
+      function detectSidebarTech() {
+        const kindTxt = String((document.getElementById("sidebar-device-kind") || {}).textContent || "").toUpperCase();
+        const nameTxt = String((document.getElementById("sidebar-device-name") || {}).textContent || "").toUpperCase();
+        if (kindTxt.includes("EMTA") || kindTxt.includes("DOCSIS") || nameTxt.includes("CG-") || nameTxt.includes("CGNV") || nameTxt.includes("KAON")) return "emta";
+        if (kindTxt.includes("ONT") || kindTxt.includes("GPON") || nameTxt.includes("HG8") || nameTxt.includes("HUAWEI")) return "ont";
+        if (kindTxt.includes("WI-FI") || kindTxt.includes("WIFI")) return "wifi";
+        return "none";
+      }
+      function paintSidebarDeviceIcon() {
+        const card = document.getElementById("sidebar-device-card") || document.querySelector(".device-card");
+        const iconHost = document.getElementById("sidebar-device-icon");
+        if (!card || !iconHost) return;
+        const tech = detectSidebarTech();
+        card.dataset.tech = tech;
+        iconHost.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (TECH_ICONS[tech] || TECH_ICONS.none) + '</svg>';
+        iconHost.title = tech === "emta" ? "Módem EMTA · DOCSIS" : (tech === "ont" ? "ONT · GPON" : (tech === "wifi" ? "Wi-Fi" : "Sin equipo conectado"));
+      }
+      paintSidebarDeviceIcon();
+      const devObs = new MutationObserver(() => paintSidebarDeviceIcon());
+      for (const id of ["sidebar-device-name", "sidebar-device-kind"]) {
+        const node = document.getElementById(id);
+        if (node) devObs.observe(node, { childList: true, characterData: true, subtree: true });
+      }
+      // Add uniform SVG icons to History toolbar & pagination buttons
+      const BTN_SVG = {
+        refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+        upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+        chevLeft: '<polyline points="15 18 9 12 15 6"/>',
+        chevRight: '<polyline points="9 18 15 12 9 6"/>',
+      };
+      for (const [sel, key] of [
+        ["#load-runs", "refresh"],
+        ["#sync-supabase", "upload"],
+        ["#history-prev", "chevLeft"],
+        ["#history-next", "chevRight"],
+      ]) {
+        const el = document.querySelector(sel);
+        if (!el || el.querySelector(".tc-ico")) continue;
+        const tpl = document.createElement("template");
+        tpl.innerHTML = '<svg class="tc-ico" viewBox="0 0 24 24" aria-hidden="true">' + BTN_SVG[key] + '</svg>';
+        el.classList.add("has-tc-icon");
+        el.insertBefore(tpl.content.firstChild, el.firstChild);
       }
     })();
   </script>
