@@ -565,6 +565,409 @@
     @media (max-width: 560px) {
       .portal-settings-form { grid-template-columns: 1fr; }
     }
+    /* tc-wifi-dash-css-v16 */
+    .wifi-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 6px;
+      background: #f1f5f9;
+      border: 1px solid #d5dfea;
+      border-radius: 12px;
+    }
+    .wifi-subtab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: #334155;
+      font-size: clamp(12px, 0.86vw, 13.5px);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .wifi-subtab:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .wifi-subtab.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1d4ed8;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
+    }
+    .wifi-tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.1);
+      color: inherit;
+    }
+    .wifi-subtab.active .wifi-tab-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    .wifi-subpane[hidden] {
+      display: none !important;
+    }
+    .wifi-kpi-grid,
+    .dash-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 0 0 14px;
+    }
+    .tc-kpi-card {
+      background: #ffffff;
+      border: 1px solid #d5dfea;
+      border-radius: 13px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tc-kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+    }
+    .tc-kpi-value {
+      font-size: clamp(22px, 1.9vw, 30px);
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.15;
+    }
+    .tc-kpi-sub {
+      font-size: 12px;
+      color: #475569;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 2px;
+    }
+    .tc-mini-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .tc-mini-pill.pass {
+      background: #ecfdf5;
+      color: #166534;
+      border-color: #bbf7d0;
+    }
+    .tc-mini-pill.fail {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    .tc-mini-pill.warn {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .tc-mini-pill.gpon {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+    .tc-mini-pill.docsis {
+      background: #fefce8;
+      color: #854d0e;
+      border-color: #fef08a;
+    }
+    .tc-mini-pill.wifi {
+      background: #ecfeff;
+      color: #0e7490;
+      border-color: #a5f3fc;
+    }
+    .wifi-hist-toolbar,
+    .dash-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px 12px;
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      background: #ffffff;
+      border: 1px solid #d5dfea;
+      border-radius: 13px;
+    }
+    .wifi-hist-field,
+    .dash-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 150px;
+    }
+    .wifi-hist-field.grow {
+      flex: 1 1 220px;
+    }
+    .wifi-hist-field label,
+    .dash-field label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin: 0;
+    }
+    .wifi-hist-field input,
+    .wifi-hist-field select,
+    .dash-field input,
+    .dash-field select {
+      height: 36px;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 13px;
+    }
+    .dash-quick-dates {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .dash-date-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dash-date-chip:hover {
+      background: #e2e8f0;
+    }
+    .dash-date-chip.active {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+    .tc-table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #d5dfea;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    .tc-data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(12px, 0.85vw, 13px);
+    }
+    .tc-data-table th {
+      text-align: left;
+      padding: 9px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      background: #f8fafc;
+      border-bottom: 1px solid #d5dfea;
+      white-space: nowrap;
+    }
+    .tc-data-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #eef2f6;
+      color: #0f172a;
+      vertical-align: middle;
+    }
+    .tc-data-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    .tc-data-table tbody tr:hover {
+      background: #f8fafc;
+    }
+    .tc-data-table tbody tr.dash-row-click {
+      cursor: pointer;
+    }
+    .tc-data-table tbody tr.dash-row-selected {
+      background: #eff6ff;
+    }
+    .wifi-band-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 130px;
+    }
+    .wifi-band-ssid {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      word-break: break-all;
+    }
+    .wifi-band-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #334155;
+    }
+    .wifi-pager-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .wifi-pager-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dash-card {
+      background: #ffffff;
+      border: 1px solid #d5dfea;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .dash-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .dash-card-head h3 {
+      margin: 0;
+      font-size: clamp(15px, 1.05vw, 17px);
+      color: #0f172a;
+    }
+    .dash-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .dash-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dash-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .dash-dot.pass { background: #16a34a; }
+    .dash-dot.fail { background: #dc2626; }
+    .dash-dot.other { background: #94a3b8; }
+    .dash-chart-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .dash-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      min-height: 185px;
+      padding: 22px 6px 4px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dash-bar-col {
+      flex: 1 1 28px;
+      min-width: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: default;
+    }
+    .dash-bar-col.clickable {
+      cursor: pointer;
+    }
+    .dash-bar-col.clickable:hover .dash-bar-lbl {
+      color: #1d4ed8;
+      font-weight: 800;
+    }
+    .dash-bar-col.selected .dash-bar-lbl {
+      color: #1d4ed8;
+      font-weight: 800;
+      text-decoration: underline;
+    }
+    .dash-bar-val {
+      font-size: 11px;
+      font-weight: 800;
+      color: #0f172a;
+      min-height: 14px;
+      line-height: 14px;
+    }
+    .dash-bar-val.zero {
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .dash-bar-track {
+      width: 100%;
+      max-width: 30px;
+      height: 132px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: #f8fafc;
+      border-radius: 6px 6px 2px 2px;
+      overflow: hidden;
+      border: 1px solid #eef2f6;
+    }
+    .dash-bar-col.selected .dash-bar-track {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+    }
+    .dash-seg-pass { background: #16a34a; width: 100%; transition: height 0.2s ease; }
+    .dash-seg-fail { background: #dc2626; width: 100%; transition: height 0.2s ease; }
+    .dash-seg-other { background: #94a3b8; width: 100%; transition: height 0.2s ease; }
+    .dash-bar-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .dash-subtable-wrap {
+      margin-top: 14px;
+    }
+    @media (max-width: 720px) {
+      .wifi-hist-field,
+      .dash-field {
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      .dash-bars {
+        gap: 4px;
+      }
+      .dash-bar-col {
+        min-width: 22px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -594,6 +997,7 @@
       <button type="button" class="nav-item" data-tab="emta" data-module="portal">Módulo EMTA <span class="tag docsis">DOCSIS</span></button>
       <button type="button" class="nav-item" data-tab="wifi">Módulo Wi-Fi <span class="tag gpon">2.4 / 5</span></button>
       <div class="nav-label">Registros</div>
+      <button type="button" class="nav-item" data-tab="dashboard">Dashboard</button>
       <button type="button" class="nav-item" data-tab="history">Historial de medición</button>
       <button type="button" class="nav-item" data-tab="settings">Ajustes y referencia</button>
     </nav>
@@ -719,6 +1123,12 @@
     <section class="module" id="module-wifi" hidden>
       <div class="panel" style="background:transparent;border:0;box-shadow:none;padding:0;">
         <h2>Módulo Wi-Fi</h2>
+        <!-- tc-wifi-subtabs-v16 -->
+        <div class="wifi-subtabs" id="wifi-subtabs" role="tablist" aria-label="Vistas del Módulo Wi-Fi">
+          <button type="button" class="wifi-subtab active" data-wifi-subtab="test" role="tab" aria-selected="true">Prueba Wi-Fi</button>
+          <button type="button" class="wifi-subtab" data-wifi-subtab="history" role="tab" aria-selected="false">Historial Wi-Fi <span class="wifi-tab-badge" id="wifi-history-badge">0</span></button>
+        </div>
+        <div id="wifi-pane-test" class="wifi-subpane">
         <p class="note">Hay <strong>un solo radio Wi‑Fi</strong> en la estación. Primero prueba el equipo del <strong>banco A</strong> (5 GHz y luego 2.4 hacia LAN2/LAN3), restaura la red del lab, y después el <strong>banco B</strong> (5 GHz y 2.4 hacia LAN6/LAN7). Antes de cada prueba, usa <em>Buscar</em> en ese banco para leer SSID y claves del portal.</p>
         <div class="lab">
           <div class="lab-card">
@@ -781,6 +1191,88 @@
           </div>
           <pre id="wifi-log" hidden></pre>
         </section>
+        </div>
+        <div id="wifi-pane-history" class="wifi-subpane" hidden>
+          <div class="wifi-kpi-grid" id="wifi-hist-kpis">
+            <div class="tc-kpi-card">
+              <span class="tc-kpi-label">Pruebas Wi-Fi</span>
+              <span class="tc-kpi-value" id="wh-kpi-total">0</span>
+              <span class="tc-kpi-sub" id="wh-kpi-sub">Registros con medición Wi-Fi</span>
+            </div>
+            <div class="tc-kpi-card">
+              <span class="tc-kpi-label">PASS Wi-Fi</span>
+              <span class="tc-kpi-value" id="wh-kpi-pass" style="color:#15803d;">0</span>
+              <span class="tc-kpi-sub" id="wh-kpi-rate">0% aprobadas</span>
+            </div>
+            <div class="tc-kpi-card">
+              <span class="tc-kpi-label">FAIL / Omitido</span>
+              <span class="tc-kpi-value" id="wh-kpi-fail" style="color:#b91c1c;">0</span>
+              <span class="tc-kpi-sub" id="wh-kpi-skip">0 omitidas</span>
+            </div>
+            <div class="tc-kpi-card">
+              <span class="tc-kpi-label">Promedio 5 GHz</span>
+              <span class="tc-kpi-value" id="wh-kpi-avg50">—</span>
+              <span class="tc-kpi-sub">Mbps promedio</span>
+            </div>
+            <div class="tc-kpi-card">
+              <span class="tc-kpi-label">Promedio 2.4 GHz</span>
+              <span class="tc-kpi-value" id="wh-kpi-avg24">—</span>
+              <span class="tc-kpi-sub">Mbps promedio</span>
+            </div>
+          </div>
+          <div class="wifi-hist-toolbar">
+            <div class="wifi-hist-field grow">
+              <label for="wifi-hist-search">Buscar por SN, modelo, orden o SSID</label>
+              <input id="wifi-hist-search" type="text" placeholder="Ej. TC-1750, HWTC…, CLARO_5GHz…" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="wifi-hist-field">
+              <label for="wifi-hist-verdict">Resultado Wi-Fi</label>
+              <select id="wifi-hist-verdict">
+                <option value="ALL">Todos</option>
+                <option value="PASS">Solo PASS</option>
+                <option value="FAIL">Solo FAIL</option>
+                <option value="SKIPPED">Omitidos</option>
+              </select>
+            </div>
+            <div class="wifi-hist-field" style="min-width:115px;">
+              <label for="wifi-hist-size">Por página</label>
+              <select id="wifi-hist-size">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+            <button type="button" id="wifi-hist-refresh">Actualizar</button>
+          </div>
+          <div class="tc-table-scroll">
+            <table class="tc-data-table" id="wifi-hist-table">
+              <thead>
+                <tr>
+                  <th>Orden / PDF</th>
+                  <th>Banco</th>
+                  <th>SN</th>
+                  <th>Modelo</th>
+                  <th>5 GHz (SSID / Mbps)</th>
+                  <th>2.4 GHz (SSID / Mbps)</th>
+                  <th>Resultado</th>
+                  <th>Inicio</th>
+                </tr>
+              </thead>
+              <tbody id="wifi-hist-tbody">
+                <tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">Cargando historial Wi-Fi…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="wifi-pager-bar">
+            <span id="wifi-hist-meta" class="note" style="margin:0;">0 registros</span>
+            <div class="wifi-pager-btns">
+              <button type="button" id="wifi-hist-prev" class="secondary">Anterior</button>
+              <span id="wifi-hist-page" class="note" style="margin:0;">Página 1 / 1</span>
+              <button type="button" id="wifi-hist-next" class="secondary">Siguiente</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
     <section class="module" id="module-portal" hidden>
@@ -1280,6 +1772,132 @@
       <p id="history-empty" class="note" hidden>Ninguna orden coincide con el filtro.</p>
       <script type="application/json" id="history-data">{{ runs | tojson }}</script>
       <p id="sync-line" class="note"></p>
+      </div>
+    </section>
+    <section class="module" id="module-dashboard" hidden>
+      <div class="panel" style="background:transparent;border:0;box-shadow:none;padding:0;">
+        <div class="dash-toolbar">
+          <div class="dash-field">
+            <label for="dash-date">Fecha (detalle por hora)</label>
+            <input id="dash-date" type="date">
+          </div>
+          <div class="dash-field">
+            <label for="dash-days">Rango (detalle por día)</label>
+            <select id="dash-days">
+              <option value="7">Últimos 7 días</option>
+              <option value="14" selected>Últimos 14 días</option>
+              <option value="30">Últimos 30 días</option>
+              <option value="90">Últimos 90 días</option>
+              <option value="active30">Últimos 30 días con pruebas</option>
+            </select>
+          </div>
+          <div class="dash-field">
+            <label for="dash-tech">Tecnología</label>
+            <select id="dash-tech">
+              <option value="ALL">Todas las tecnologías</option>
+              <option value="GPON">Solo GPON (ONT)</option>
+              <option value="DOCSIS">Solo DOCSIS (EMTA)</option>
+              <option value="WIFI">Solo con prueba Wi-Fi</option>
+            </select>
+          </div>
+          <button type="button" id="dash-refresh">Actualizar</button>
+          <div class="dash-quick-dates" id="dash-quick-dates" style="flex-basis:100%;"></div>
+        </div>
+
+        <div class="dash-kpi-grid">
+          <div class="tc-kpi-card">
+            <span class="tc-kpi-label" id="dash-kpi-day-title">Pruebas del día</span>
+            <span class="tc-kpi-value" id="dash-kpi-day-total">0</span>
+            <span class="tc-kpi-sub" id="dash-kpi-day-sub">—</span>
+          </div>
+          <div class="tc-kpi-card">
+            <span class="tc-kpi-label">Ritmo por hora</span>
+            <span class="tc-kpi-value" id="dash-kpi-rate">0 / h</span>
+            <span class="tc-kpi-sub" id="dash-kpi-peak">Hora pico: —</span>
+          </div>
+          <div class="tc-kpi-card">
+            <span class="tc-kpi-label" id="dash-kpi-range-title">Pruebas en el período</span>
+            <span class="tc-kpi-value" id="dash-kpi-range-total">0</span>
+            <span class="tc-kpi-sub" id="dash-kpi-range-sub">—</span>
+          </div>
+          <div class="tc-kpi-card">
+            <span class="tc-kpi-label">Acumulado histórico</span>
+            <span class="tc-kpi-value" id="dash-kpi-all-total">0</span>
+            <span class="tc-kpi-sub" id="dash-kpi-all-sub">—</span>
+          </div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h3 id="dash-hourly-title">Pruebas por hora (00h – 23h)</h3>
+              <p class="note" id="dash-hourly-note" style="margin:3px 0 0;">Cantidad de equipos probados por cada hora del día seleccionado.</p>
+            </div>
+            <div class="dash-legend">
+              <span class="dash-legend-item"><span class="dash-dot pass"></span>PASS</span>
+              <span class="dash-legend-item"><span class="dash-dot fail"></span>FAIL</span>
+              <span class="dash-legend-item"><span class="dash-dot other"></span>Otro</span>
+            </div>
+          </div>
+          <div class="dash-chart-scroll">
+            <div class="dash-bars" id="dash-hourly-bars"></div>
+          </div>
+          <div class="dash-subtable-wrap tc-table-scroll">
+            <table class="tc-data-table" id="dash-hourly-table">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Total</th>
+                  <th>PASS</th>
+                  <th>FAIL</th>
+                  <th>% PASS</th>
+                  <th>GPON</th>
+                  <th>DOCSIS</th>
+                  <th>Wi-Fi</th>
+                </tr>
+              </thead>
+              <tbody id="dash-hourly-tbody">
+                <tr><td colspan="8" style="text-align:center;color:#64748b;padding:14px;">Sin datos para esta fecha.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h3 id="dash-daily-title">Pruebas por día</h3>
+              <p class="note" style="margin:3px 0 0;">Haz clic en cualquier barra o fila de fecha para ver su detalle por hora arriba.</p>
+            </div>
+            <div class="dash-legend">
+              <span class="dash-legend-item"><span class="dash-dot pass"></span>PASS</span>
+              <span class="dash-legend-item"><span class="dash-dot fail"></span>FAIL</span>
+              <span class="dash-legend-item"><span class="dash-dot other"></span>Otro</span>
+            </div>
+          </div>
+          <div class="dash-chart-scroll">
+            <div class="dash-bars" id="dash-daily-bars"></div>
+          </div>
+          <div class="dash-subtable-wrap tc-table-scroll">
+            <table class="tc-data-table" id="dash-daily-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Total</th>
+                  <th>PASS</th>
+                  <th>FAIL</th>
+                  <th>% PASS</th>
+                  <th>GPON</th>
+                  <th>DOCSIS</th>
+                  <th>Wi-Fi</th>
+                </tr>
+              </thead>
+              <tbody id="dash-daily-tbody">
+                <tr><td colspan="8" style="text-align:center;color:#64748b;padding:14px;">Sin datos en el rango seleccionado.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
     </main>
@@ -2531,6 +3149,7 @@
       emta: ["Laboratorio de Certificación", "DOCSIS. La huella lee DS y US por el cable Ethernet. Después arranca la medición en vivo."],
       history: ["Historial de medición", "Corridas anteriores y si quedaron en la base de datos."],
       settings: ["Ajustes y referencia", "Perfiles por tecnología y modelo: ONT GPON y EMTA DOCSIS."],
+      dashboard: ["Dashboard de producción", "Resumen de equipos probados por hora y por día, tasa PASS/FAIL y desglose por tecnología."],
       wifi: ["Módulo Wi-Fi", "Throughput independiente: primero 5 GHz y después 2.4 GHz, hacia LAN2 o LAN3."]
     };
     let activePortal = "";
@@ -2754,6 +3373,9 @@
           paintAllReadings();
         } else if (name === "wifi") {
           loadWifiNetworks(true);
+          if (typeof window.__tcLoadWifiHistory === "function") window.__tcLoadWifiHistory(false);
+        } else if (name === "dashboard") {
+          if (typeof window.__tcLoadDashboard === "function") window.__tcLoadDashboard(false);
         }
         applyTechnologyLock(Boolean(stop && !stop.disabled));
       });
@@ -6999,6 +7621,416 @@
           }
         });
       }
+    })();
+
+    /* tc-wifi-dash-js-v16 */
+    (function initWifiHistoryAndDashboardV16() {
+      const esc = (v) => String(v == null ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+      // 1) Inject clean SVG icon on Dashboard sidebar button (matching Lucide nav icons)
+      const dashNavBtn = document.querySelector('.nav-item[data-tab="dashboard"]');
+      if (dashNavBtn && !dashNavBtn.querySelector("svg.tc-ico")) {
+        const ico = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        ico.setAttribute("class", "tc-ico");
+        ico.setAttribute("viewBox", "0 0 24 24");
+        ico.setAttribute("aria-hidden", "true");
+        ico.innerHTML = '<rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/>';
+        dashNavBtn.classList.add("has-tc-icon");
+        dashNavBtn.insertBefore(ico, dashNavBtn.firstChild);
+      }
+
+      // 2) Wi-Fi Module Sub-tabs & Wi-Fi History Table
+      const wifiSubtabs = Array.from(document.querySelectorAll("#wifi-subtabs [data-wifi-subtab]"));
+      const paneTest = document.getElementById("wifi-pane-test");
+      const paneHist = document.getElementById("wifi-pane-history");
+      let wifiAllItems = [];
+      let wifiPage = 1;
+      let wifiLoadedOnce = false;
+
+      function switchWifiSubtab(tab) {
+        const target = tab === "history" ? "history" : "test";
+        wifiSubtabs.forEach((btn) => {
+          const active = btn.dataset.wifiSubtab === target;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        if (paneTest) paneTest.hidden = target !== "test";
+        if (paneHist) paneHist.hidden = target !== "history";
+        if (target === "history") {
+          loadWifiHistory(!wifiLoadedOnce);
+        }
+      }
+
+      wifiSubtabs.forEach((btn) => {
+        btn.addEventListener("click", () => switchWifiSubtab(btn.dataset.wifiSubtab));
+      });
+
+      function verdictPill(v) {
+        const up = String(v || "").toUpperCase();
+        if (up === "PASS") return '<span class="tc-mini-pill pass">PASS</span>';
+        if (up === "FAIL") return '<span class="tc-mini-pill fail">FAIL</span>';
+        if (up === "SKIPPED") return '<span class="tc-mini-pill warn">OMITIDO</span>';
+        return '<span class="tc-mini-pill">' + esc(up || "—") + '</span>';
+      }
+
+      function renderWifiHistoryTable() {
+        const tbody = document.getElementById("wifi-hist-tbody");
+        const metaEl = document.getElementById("wifi-hist-meta");
+        const pageEl = document.getElementById("wifi-hist-page");
+        const prevBtn = document.getElementById("wifi-hist-prev");
+        const nextBtn = document.getElementById("wifi-hist-next");
+        if (!tbody) return;
+
+        const q = String((document.getElementById("wifi-hist-search") || {}).value || "").trim().toLowerCase();
+        const vf = String((document.getElementById("wifi-hist-verdict") || {}).value || "ALL").toUpperCase();
+        const pageSize = parseInt((document.getElementById("wifi-hist-size") || {}).value || "20", 10) || 20;
+
+        const filtered = wifiAllItems.filter((item) => {
+          if (vf !== "ALL" && String(item.wifi_verdict || "").toUpperCase() !== vf) return false;
+          if (!q) return true;
+          const hay = [
+            item.run_id,
+            item.serial,
+            item.search,
+            item.model,
+            item.brand,
+            item.ssid_50,
+            item.ssid_24,
+            item.bench_label,
+          ].join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (wifiPage > totalPages) wifiPage = totalPages;
+        if (wifiPage < 1) wifiPage = 1;
+        const start = (wifiPage - 1) * pageSize;
+        const slice = filtered.slice(start, start + pageSize);
+
+        if (!slice.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">No hay registros de pruebas Wi-Fi con el filtro actual.</td></tr>';
+        } else {
+          tbody.innerHTML = slice.map((item) => {
+            const mq = item.archived && item.measurement ? ("?m=" + encodeURIComponent(item.measurement)) : "";
+            const certUrl = "/cert/" + encodeURIComponent(item.run_id) + mq;
+            const pdfUrl = "/pdf/" + encodeURIComponent(item.run_id) + mq;
+            const techTag = item.technology
+              ? (' <span class="tc-mini-pill ' + (item.technology === "GPON" ? "gpon" : (item.technology === "DOCSIS" ? "docsis" : "")) + '">' + esc(item.technology) + '</span>')
+              : "";
+            const band50 = '<div class="wifi-band-cell">'
+              + '<span class="wifi-band-ssid">' + esc(item.ssid_50 || "—") + '</span>'
+              + '<span class="wifi-band-meta">'
+              + (item.mbps_50 != null ? ('<strong>' + esc(item.mbps_50) + ' Mbps</strong>') : '<span style="color:#94a3b8;">Sin dato</span>')
+              + (item.verdict_50 ? verdictPill(item.verdict_50) : "")
+              + '</span></div>';
+            const band24 = '<div class="wifi-band-cell">'
+              + '<span class="wifi-band-ssid">' + esc(item.ssid_24 || "—") + '</span>'
+              + '<span class="wifi-band-meta">'
+              + (item.mbps_24 != null ? ('<strong>' + esc(item.mbps_24) + ' Mbps</strong>') : '<span style="color:#94a3b8;">Sin dato</span>')
+              + (item.verdict_24 ? verdictPill(item.verdict_24) : "")
+              + '</span></div>';
+            return '<tr>'
+              + '<td style="white-space:nowrap;">'
+              + '<a href="' + certUrl + '" target="_blank" rel="noopener" style="font-weight:800;color:#1d4ed8;text-decoration:none;">' + esc(item.run_id) + '</a>'
+              + ' · <a href="' + pdfUrl + '" target="_blank" rel="noopener" style="font-size:12px;color:#475569;">PDF</a>'
+              + (item.archived ? ' <span class="tc-mini-pill">Reintento</span>' : "")
+              + '</td>'
+              + '<td>' + esc(item.bench_label || "—") + '</td>'
+              + '<td style="font-family:monospace;font-size:12px;">' + esc(item.serial || "—") + '</td>'
+              + '<td>' + esc(item.model || "—") + techTag + '</td>'
+              + '<td>' + band50 + '</td>'
+              + '<td>' + band24 + '</td>'
+              + '<td>' + verdictPill(item.wifi_verdict) + (item.reason ? '<div style="font-size:11px;color:#64748b;margin-top:2px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(item.reason) + '">' + esc(item.reason) + '</div>' : "") + '</td>'
+              + '<td style="white-space:nowrap;font-size:12px;color:#475569;">' + esc(item.started_at || "—") + '</td>'
+              + '</tr>';
+          }).join("");
+        }
+
+        if (metaEl) {
+          const shownFrom = filtered.length ? (start + 1) : 0;
+          const shownTo = Math.min(filtered.length, start + slice.length);
+          metaEl.textContent = "Mostrando " + shownFrom + "–" + shownTo + " de " + filtered.length + " pruebas Wi-Fi";
+        }
+        if (pageEl) pageEl.textContent = "Página " + wifiPage + " / " + totalPages;
+        if (prevBtn) prevBtn.disabled = wifiPage <= 1;
+        if (nextBtn) nextBtn.disabled = wifiPage >= totalPages;
+      }
+
+      async function loadWifiHistory(forceRefresh) {
+        const refreshBtn = document.getElementById("wifi-hist-refresh");
+        if (refreshBtn) refreshBtn.disabled = true;
+        try {
+          const url = "/api/wifi/history" + (forceRefresh ? "?refresh=1" : "");
+          const res = await fetch(url, { cache: "no-store" });
+          const data = await res.json();
+          if (!data || !data.ok) throw new Error((data && data.error) || "Error cargando historial Wi-Fi");
+          wifiAllItems = Array.isArray(data.items) ? data.items : [];
+          wifiLoadedOnce = true;
+          const s = data.summary || {};
+          const badge = document.getElementById("wifi-history-badge");
+          if (badge) badge.textContent = String(s.total != null ? s.total : wifiAllItems.length);
+          const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+          const total = Number(s.total || 0);
+          const passN = Number(s.pass || 0);
+          const failN = Number(s.fail || 0);
+          const skipN = Number(s.skipped || 0);
+          const rate = total ? Math.round((passN * 1000) / total) / 10 : 0;
+          setTxt("wh-kpi-total", String(total));
+          setTxt("wh-kpi-pass", String(passN));
+          setTxt("wh-kpi-rate", rate + "% aprobadas");
+          setTxt("wh-kpi-fail", String(failN + skipN));
+          setTxt("wh-kpi-skip", failN + " FAIL · " + skipN + " omitidas");
+          setTxt("wh-kpi-avg50", s.avg_50 != null ? (s.avg_50 + " Mbps") : "—");
+          setTxt("wh-kpi-avg24", s.avg_24 != null ? (s.avg_24 + " Mbps") : "—");
+          renderWifiHistoryTable();
+        } catch (err) {
+          const tbody = document.getElementById("wifi-hist-tbody");
+          if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:18px;">No se pudo cargar el historial Wi-Fi.</td></tr>';
+        } finally {
+          if (refreshBtn) refreshBtn.disabled = false;
+        }
+      }
+
+      window.__tcLoadWifiHistory = loadWifiHistory;
+
+      const whSearch = document.getElementById("wifi-hist-search");
+      const whVerdict = document.getElementById("wifi-hist-verdict");
+      const whSize = document.getElementById("wifi-hist-size");
+      const whRefresh = document.getElementById("wifi-hist-refresh");
+      const whPrev = document.getElementById("wifi-hist-prev");
+      const whNext = document.getElementById("wifi-hist-next");
+      if (whSearch) whSearch.addEventListener("input", () => { wifiPage = 1; renderWifiHistoryTable(); });
+      if (whVerdict) whVerdict.addEventListener("change", () => { wifiPage = 1; renderWifiHistoryTable(); });
+      if (whSize) whSize.addEventListener("change", () => { wifiPage = 1; renderWifiHistoryTable(); });
+      if (whRefresh) whRefresh.addEventListener("click", () => loadWifiHistory(true));
+      if (whPrev) whPrev.addEventListener("click", () => { if (wifiPage > 1) { wifiPage -= 1; renderWifiHistoryTable(); } });
+      if (whNext) whNext.addEventListener("click", () => { wifiPage += 1; renderWifiHistoryTable(); });
+
+      // 3) Production Dashboard Module (Hourly & Daily Analytics)
+      let dashState = { date: "", days: "14", tech: "ALL", autoJumpedOnce: false };
+
+      function renderBars(container, items, opts) {
+        if (!container) return;
+        const maxVal = Math.max(1, ...items.map((x) => Number(x.total || 0)));
+        const maxPx = 128;
+        container.innerHTML = items.map((item) => {
+          const total = Number(item.total || 0);
+          const pass = Number(item.pass || 0);
+          const fail = Number(item.fail || 0);
+          const other = Number(item.other || Math.max(0, total - pass - fail));
+          const totalH = total > 0 ? Math.max(6, Math.round((total / maxVal) * maxPx)) : 0;
+          const passH = total > 0 ? Math.round((pass / total) * totalH) : 0;
+          const failH = total > 0 ? Math.round((fail / total) * totalH) : 0;
+          const otherH = Math.max(0, totalH - passH - failH);
+          const pct = total > 0 ? (Math.round((pass * 1000) / total) / 10) : 0;
+          const tip = (opts.titlePrefix ? (opts.titlePrefix(item) + " · ") : "")
+            + "Total: " + total + " · PASS: " + pass + " (" + pct + "%) · FAIL: " + fail
+            + " · GPON: " + (item.gpon || 0) + " · DOCSIS: " + (item.docsis || 0) + " · Wi-Fi: " + (item.wifi || 0);
+          const clickable = opts.onDateClick && item.date;
+          const selected = clickable && opts.selectedDate === item.date;
+          const dataAttr = clickable ? (' data-dash-day="' + esc(item.date) + '"') : "";
+          return '<div class="dash-bar-col' + (clickable ? " clickable" : "") + (selected ? " selected" : "") + '"' + dataAttr + ' title="' + esc(tip) + '">'
+            + '<span class="dash-bar-val' + (total === 0 ? " zero" : "") + '">' + (total > 0 ? total : "·") + '</span>'
+            + '<div class="dash-bar-track">'
+            + (otherH > 0 ? '<div class="dash-seg-other" style="height:' + otherH + 'px;"></div>' : "")
+            + (failH > 0 ? '<div class="dash-seg-fail" style="height:' + failH + 'px;"></div>' : "")
+            + (passH > 0 ? '<div class="dash-seg-pass" style="height:' + passH + 'px;"></div>' : "")
+            + '</div>'
+            + '<span class="dash-bar-lbl">' + esc(item.label) + '</span>'
+            + '</div>';
+        }).join("");
+
+        if (opts.onDateClick) {
+          container.querySelectorAll("[data-dash-day]").forEach((el) => {
+            el.addEventListener("click", () => opts.onDateClick(el.getAttribute("data-dash-day")));
+          });
+        }
+      }
+
+      function renderBreakdownRows(tbody, items, labelFn, emptyMsg, opts) {
+        if (!tbody) return;
+        const active = items.filter((x) => Number(x.total || 0) > 0);
+        if (!active.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:16px;">' + esc(emptyMsg) + '</td></tr>';
+          return;
+        }
+        const ordered = opts && opts.reverse ? active.slice().reverse() : active;
+        tbody.innerHTML = ordered.map((item) => {
+          const total = Number(item.total || 0);
+          const pass = Number(item.pass || 0);
+          const fail = Number(item.fail || 0);
+          const pct = total ? (Math.round((pass * 1000) / total) / 10) : 0;
+          const pctCls = pct >= 85 ? "pass" : (pct >= 60 ? "warn" : "fail");
+          const clickable = opts && opts.onDateClick && item.date;
+          const selected = clickable && opts.selectedDate === item.date;
+          return '<tr class="' + (clickable ? "dash-row-click" : "") + (selected ? " dash-row-selected" : "") + '"' + (clickable ? (' data-dash-row-day="' + esc(item.date) + '"') : "") + '>'
+            + '<td style="font-weight:700;white-space:nowrap;">' + esc(labelFn(item)) + '</td>'
+            + '<td style="font-weight:800;">' + total + '</td>'
+            + '<td style="color:#15803d;font-weight:700;">' + pass + '</td>'
+            + '<td style="color:#b91c1c;font-weight:700;">' + fail + '</td>'
+            + '<td><span class="tc-mini-pill ' + pctCls + '">' + pct + '%</span></td>'
+            + '<td>' + (item.gpon || 0) + '</td>'
+            + '<td>' + (item.docsis || 0) + '</td>'
+            + '<td>' + (item.wifi || 0) + '</td>'
+            + '</tr>';
+        }).join("");
+
+        if (opts && opts.onDateClick) {
+          tbody.querySelectorAll("[data-dash-row-day]").forEach((tr) => {
+            tr.addEventListener("click", () => opts.onDateClick(tr.getAttribute("data-dash-row-day")));
+          });
+        }
+      }
+
+      async function loadDashboard(forceRefresh) {
+        const refreshBtn = document.getElementById("dash-refresh");
+        const dateInput = document.getElementById("dash-date");
+        const daysSelect = document.getElementById("dash-days");
+        const techSelect = document.getElementById("dash-tech");
+        if (daysSelect) dashState.days = daysSelect.value || "14";
+        if (techSelect) dashState.tech = techSelect.value || "ALL";
+        if (dateInput && dateInput.value) dashState.date = dateInput.value;
+
+        if (refreshBtn) refreshBtn.disabled = true;
+        try {
+          const qs = new URLSearchParams();
+          if (dashState.date) qs.set("date", dashState.date);
+          qs.set("days", dashState.days);
+          qs.set("tech", dashState.tech);
+          if (forceRefresh) qs.set("refresh", "1");
+          const res = await fetch("/api/stats/summary?" + qs.toString(), { cache: "no-store" });
+          const data = await res.json();
+          if (!data || !data.ok) throw new Error((data && data.error) || "Error cargando dashboard");
+
+          // On very first open, if today has 0 tests but there is a recent active date, jump directly to it so charts aren't empty
+          if (!dashState.autoJumpedOnce && !dashState.date && data.kpis && data.kpis.day_total === 0 && data.latest_active_date && data.latest_active_date !== data.today) {
+            dashState.autoJumpedOnce = true;
+            dashState.date = data.latest_active_date;
+            if (dateInput) dateInput.value = dashState.date;
+            await loadDashboard(false);
+            return;
+          }
+          dashState.autoJumpedOnce = true;
+          dashState.date = data.selected_date || data.today;
+          if (dateInput) dateInput.value = dashState.date;
+
+          const k = data.kpis || {};
+          const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+          const setHtml = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
+
+          const isToday = data.selected_date === data.today;
+          setTxt("dash-kpi-day-title", isToday ? "Pruebas hoy (" + data.selected_date + ")" : "Pruebas el " + data.selected_date);
+          setTxt("dash-kpi-day-total", String(k.day_total || 0));
+          setHtml("dash-kpi-day-sub",
+            '<span class="tc-mini-pill pass">PASS ' + (k.day_pass || 0) + '</span>'
+            + '<span class="tc-mini-pill fail">FAIL ' + (k.day_fail || 0) + '</span>'
+            + '<span>' + (k.day_pass_rate || 0) + '% PASS</span>'
+          );
+
+          setTxt("dash-kpi-rate", (k.day_avg_per_hour || 0) + " / h");
+          setTxt("dash-kpi-peak",
+            (k.day_peak_count || 0) > 0
+              ? ("Hora pico: " + k.day_peak_hour + " (" + k.day_peak_count + " pruebas · " + (k.day_active_hours || 0) + " h activas)")
+              : "Sin actividad en esta fecha"
+          );
+
+          const rangeLabel = data.days === "active30" ? "Últimos 30 días con pruebas" : ("Últimos " + data.days + " días");
+          setTxt("dash-kpi-range-title", rangeLabel);
+          setTxt("dash-kpi-range-total", String(k.range_total || 0));
+          setHtml("dash-kpi-range-sub",
+            '<span class="tc-mini-pill pass">PASS ' + (k.range_pass || 0) + '</span>'
+            + '<span class="tc-mini-pill fail">FAIL ' + (k.range_fail || 0) + '</span>'
+            + '<span>Prom. ' + (k.range_avg_per_day || 0) + ' / día activo</span>'
+          );
+
+          setTxt("dash-kpi-all-total", String(k.total_all || 0));
+          setHtml("dash-kpi-all-sub",
+            '<span class="tc-mini-pill gpon">GPON ' + (k.gpon_all || 0) + '</span>'
+            + '<span class="tc-mini-pill docsis">DOCSIS ' + (k.docsis_all || 0) + '</span>'
+            + '<span class="tc-mini-pill wifi">Wi-Fi ' + (k.wifi_all || 0) + '</span>'
+          );
+
+          setTxt("dash-hourly-title", "Pruebas por hora · " + data.selected_date + " (00h – 23h)");
+          setTxt("dash-hourly-note",
+            (k.day_total || 0) > 0
+              ? (k.day_total + " equipos probados en " + k.day_active_hours + " horas con actividad.")
+              : ("No se registraron pruebas el " + data.selected_date + ". Selecciona otra fecha abajo.")
+          );
+          setTxt("dash-daily-title", "Pruebas por día · " + rangeLabel);
+
+          // Quick date chips (Today + recent active dates)
+          const quickHost = document.getElementById("dash-quick-dates");
+          if (quickHost) {
+            const avail = Array.isArray(data.available_dates) ? data.available_dates : [];
+            const chips = [];
+            chips.push({ date: data.today, text: "Hoy (" + data.today + ")" });
+            avail.slice(0, 6).forEach((d) => {
+              if (d.date !== data.today) {
+                chips.push({ date: d.date, text: d.date + " (" + d.total + ")" });
+              }
+            });
+            quickHost.innerHTML = '<span style="font-size:11.5px;font-weight:700;color:#64748b;margin-right:4px;">Días recientes:</span>'
+              + chips.map((c) => '<button type="button" class="dash-date-chip' + (c.date === data.selected_date ? " active" : "") + '" data-quick-date="' + esc(c.date) + '">' + esc(c.text) + '</button>').join("");
+            quickHost.querySelectorAll("[data-quick-date]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                dashState.date = btn.getAttribute("data-quick-date");
+                if (dateInput) dateInput.value = dashState.date;
+                loadDashboard(false);
+              });
+            });
+          }
+
+          const selectDate = (d) => {
+            if (!d) return;
+            dashState.date = d;
+            if (dateInput) dateInput.value = d;
+            loadDashboard(false);
+          };
+
+          renderBars(document.getElementById("dash-hourly-bars"), data.hourly || [], {
+            titlePrefix: (item) => data.selected_date + " " + String(item.hour).padStart(2, "0") + ":00–" + String(item.hour).padStart(2, "0") + ":59",
+          });
+          renderBreakdownRows(
+            document.getElementById("dash-hourly-tbody"),
+            data.hourly || [],
+            (item) => String(item.hour).padStart(2, "0") + ":00 – " + String(item.hour).padStart(2, "0") + ":59",
+            "No hubo pruebas registradas en esta fecha."
+          );
+
+          renderBars(document.getElementById("dash-daily-bars"), data.daily || [], {
+            titlePrefix: (item) => item.date,
+            selectedDate: data.selected_date,
+            onDateClick: selectDate,
+          });
+          renderBreakdownRows(
+            document.getElementById("dash-daily-tbody"),
+            data.daily || [],
+            (item) => item.date,
+            "No hubo pruebas en el período seleccionado.",
+            { reverse: true, selectedDate: data.selected_date, onDateClick: selectDate }
+          );
+        } catch (err) {
+          const note = document.getElementById("dash-hourly-note");
+          if (note) note.textContent = "Error al cargar estadísticas del dashboard.";
+        } finally {
+          if (refreshBtn) refreshBtn.disabled = false;
+        }
+      }
+
+      window.__tcLoadDashboard = loadDashboard;
+
+      const dashDate = document.getElementById("dash-date");
+      const dashDays = document.getElementById("dash-days");
+      const dashTech = document.getElementById("dash-tech");
+      const dashRefresh = document.getElementById("dash-refresh");
+      if (dashDate) dashDate.addEventListener("change", () => { dashState.date = dashDate.value; loadDashboard(false); });
+      if (dashDays) dashDays.addEventListener("change", () => loadDashboard(false));
+      if (dashTech) dashTech.addEventListener("change", () => loadDashboard(false));
+      if (dashRefresh) dashRefresh.addEventListener("click", () => loadDashboard(true));
     })();
   </script>
 </body>

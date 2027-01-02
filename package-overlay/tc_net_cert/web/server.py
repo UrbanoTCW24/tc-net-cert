@@ -457,6 +457,28 @@ def _handler(
                     return
                 self._json(200, {"ok": True, "networks": networks})
                 return
+            # tc-wifi-dash-v16
+            if path == "/api/wifi/history":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                params = parse_qs(parsed.query or "")
+                if (params.get("refresh") or [""])[0] == "1":
+                    _invalidate_catalog_cache()
+                self._json(200, _build_wifi_history_payload(root))
+                return
+            if path == "/api/stats/summary":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                params = parse_qs(parsed.query or "")
+                if (params.get("refresh") or [""])[0] == "1":
+                    _invalidate_catalog_cache()
+                req_date = str((params.get("date") or [""])[0] or "").strip()
+                req_days = str((params.get("days") or ["14"])[0] or "14").strip()
+                req_tech = str((params.get("tech") or ["ALL"])[0] or "ALL").strip().upper()
+                self._json(200, _build_stats_summary_payload(root, date_str=req_date, days_raw=req_days, tech=req_tech))
+                return
             if path == "/api/runs":
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
@@ -1939,6 +1961,406 @@ def _catalog_entries(
     ]
 
 
+# tc-wifi-dash-v16 helpers
+def _invalidate_catalog_cache() -> None:
+    global _CATALOG_CACHE
+    with _CATALOG_LOCK:
+        _CATALOG_CACHE = None
+
+
+def _wifi_summary_from_report(report: dict, dut: dict, scope: str = "") -> dict | None:
+    flows = report.get("flows")
+    if not isinstance(flows, list):
+        return None
+    wifi_flows = [
+        f for f in flows
+        if isinstance(f, dict) and str(f.get("kind") or "").strip().lower() == "wifi"
+    ]
+    if not wifi_flows:
+        return None
+    sc = (scope or "").strip().upper()
+    if sc in {"A", "B"}:
+        filtered = []
+        for f in wifi_flows:
+            dest = str(f.get("destination") or "").strip().upper()
+            if sc == "A" and dest in {"LAN5", "LAN6", "LAN7", "LAN8"}:
+                continue
+            if sc == "B" and dest in {"LAN1", "LAN2", "LAN3", "LAN4"}:
+                continue
+            filtered.append(f)
+        if not filtered:
+            return None
+        wifi_flows = filtered
+
+    out: dict[str, object] = {
+        "ssid_50": str(dut.get("ssid_50") or "").strip(),
+        "mbps_50": None,
+        "verdict_50": "",
+        "dest_50": "",
+        "ssid_24": str(dut.get("ssid_24") or "").strip(),
+        "mbps_24": None,
+        "verdict_24": "",
+        "dest_24": "",
+        "wifi_verdict": "",
+        "reason": "",
+        "flows_count": len(wifi_flows),
+    }
+    verdicts: list[str] = []
+    reasons: list[str] = []
+    for f in wifi_flows:
+        cid = str(f.get("case_id") or f.get("source") or "").upper()
+        verdict = str(f.get("verdict") or "").strip().upper()
+        if verdict:
+            verdicts.append(verdict)
+        raw_mbps = f.get("mbps_avg")
+        mbps_val: float | None = None
+        if isinstance(raw_mbps, (int, float)):
+            mbps_val = round(float(raw_mbps), 1)
+        ssid = str(f.get("assessment") or "").strip()
+        dest = str(f.get("destination") or "").strip()
+        for r in (f.get("reasons") or []):
+            txt = str(r or "").strip()
+            if txt and txt not in reasons:
+                reasons.append(txt)
+        if "2.4" in cid or "24" in cid:
+            if ssid:
+                out["ssid_24"] = ssid
+            out["mbps_24"] = mbps_val
+            out["verdict_24"] = verdict
+            out["dest_24"] = dest
+        elif "5" in cid:
+            if ssid:
+                out["ssid_50"] = ssid
+            out["mbps_50"] = mbps_val
+            out["verdict_50"] = verdict
+            out["dest_50"] = dest
+
+    if any(v == "FAIL" for v in verdicts):
+        out["wifi_verdict"] = "FAIL"
+    elif any(v == "PASS" for v in verdicts):
+        out["wifi_verdict"] = "PASS"
+    elif any(v == "SKIPPED" for v in verdicts):
+        out["wifi_verdict"] = "SKIPPED"
+    else:
+        out["wifi_verdict"] = str(report.get("global_verdict") or "N/A").upper()
+    out["reason"] = reasons[0] if reasons else ""
+    return out
+
+
+def _parse_local_dt(iso_str: str, fallback_utc: str = ""):
+    from datetime import datetime
+
+    for raw in (iso_str, fallback_utc):
+        text = str(raw or "").strip()
+        if not text:
+            continue
+        try:
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if dt.tzinfo is not None:
+                return dt.astimezone()
+            return dt
+        except ValueError:
+            continue
+    return None
+
+
+def _build_wifi_history_payload(root: Path) -> dict:
+    rows = _catalog_cached(root, stored=None)
+    items: list[dict] = []
+    pass_n = 0
+    fail_n = 0
+    skip_n = 0
+    vals_50: list[float] = []
+    vals_24: list[float] = []
+    for row in rows:
+        ws = row.get("wifi_summary")
+        if not isinstance(ws, dict):
+            continue
+        wv = str(ws.get("wifi_verdict") or row.get("verdict") or "").upper()
+        if wv == "PASS":
+            pass_n += 1
+        elif wv == "FAIL":
+            fail_n += 1
+        else:
+            skip_n += 1
+        if isinstance(ws.get("mbps_50"), (int, float)):
+            vals_50.append(float(ws["mbps_50"]))
+        if isinstance(ws.get("mbps_24"), (int, float)):
+            vals_24.append(float(ws["mbps_24"]))
+        items.append(
+            {
+                "run_id": row.get("run_id") or "",
+                "bench_scope": row.get("bench_scope") or "",
+                "bench_label": row.get("bench_label") or "—",
+                "brand": row.get("brand") or "",
+                "model": row.get("model") or "",
+                "technology": row.get("technology") or "",
+                "serial": row.get("serial") or "",
+                "mac": row.get("mac") or "",
+                "search": row.get("search") or "",
+                "started_at": row.get("started_at") or "",
+                "started_local_iso": row.get("started_local_iso") or "",
+                "sort_key": row.get("sort_key") or "",
+                "archived": bool(row.get("archived")),
+                "measurement": row.get("measurement") or "",
+                "run_verdict": row.get("verdict") or "",
+                "wifi_verdict": wv,
+                "ssid_50": ws.get("ssid_50") or "",
+                "mbps_50": ws.get("mbps_50"),
+                "verdict_50": ws.get("verdict_50") or "",
+                "dest_50": ws.get("dest_50") or "",
+                "ssid_24": ws.get("ssid_24") or "",
+                "mbps_24": ws.get("mbps_24"),
+                "verdict_24": ws.get("verdict_24") or "",
+                "dest_24": ws.get("dest_24") or "",
+                "reason": ws.get("reason") or "",
+            }
+        )
+    avg_50 = round(sum(vals_50) / len(vals_50), 1) if vals_50 else None
+    avg_24 = round(sum(vals_24) / len(vals_24), 1) if vals_24 else None
+    return {
+        "ok": True,
+        "total": len(items),
+        "summary": {
+            "total": len(items),
+            "pass": pass_n,
+            "fail": fail_n,
+            "skipped": skip_n,
+            "avg_50": avg_50,
+            "avg_24": avg_24,
+        },
+        "items": items,
+    }
+
+
+def _build_stats_summary_payload(
+    root: Path,
+    *,
+    date_str: str = "",
+    days_raw: str = "14",
+    tech: str = "ALL",
+) -> dict:
+    from datetime import datetime, timedelta
+
+    rows = _catalog_cached(root, stored=None)
+    now_local = datetime.now().astimezone()
+    today_str = now_local.strftime("%Y-%m-%d")
+
+    tech_filter = (tech or "ALL").strip().upper()
+    if tech_filter not in {"ALL", "GPON", "DOCSIS", "WIFI"}:
+        tech_filter = "ALL"
+
+    # Filter rows by technology and parse local timestamps
+    parsed_rows: list[tuple[dict, object]] = []
+    all_dates_counts: dict[str, int] = {}
+    total_all = 0
+    pass_all = 0
+    fail_all = 0
+    gpon_all = 0
+    docsis_all = 0
+    wifi_all = 0
+
+    for row in rows:
+        row_tech = str(row.get("technology") or "").upper()
+        has_wifi = isinstance(row.get("wifi_summary"), dict)
+        if tech_filter == "GPON" and row_tech != "GPON":
+            continue
+        if tech_filter == "DOCSIS" and row_tech != "DOCSIS":
+            continue
+        if tech_filter == "WIFI" and not has_wifi:
+            continue
+
+        dt = _parse_local_dt(str(row.get("started_local_iso") or ""), str(row.get("sort_key") or ""))
+        verdict = str(row.get("verdict") or "").upper()
+        total_all += 1
+        if verdict == "PASS":
+            pass_all += 1
+        elif verdict == "FAIL":
+            fail_all += 1
+        if row_tech == "GPON":
+            gpon_all += 1
+        elif row_tech == "DOCSIS":
+            docsis_all += 1
+        if has_wifi:
+            wifi_all += 1
+
+        if dt is not None:
+            dkey = dt.strftime("%Y-%m-%d")
+            all_dates_counts[dkey] = all_dates_counts.get(dkey, 0) + 1
+            parsed_rows.append((row, dt))
+
+    sorted_active_dates = sorted(all_dates_counts.keys(), reverse=True)
+    latest_active_date = sorted_active_dates[0] if sorted_active_dates else today_str
+
+    selected_date = date_str if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_str or "") else today_str
+
+    # Build hourly buckets for selected_date
+    hourly = [
+        {
+            "hour": h,
+            "label": f"{h:02d}h",
+            "total": 0,
+            "pass": 0,
+            "fail": 0,
+            "other": 0,
+            "gpon": 0,
+            "docsis": 0,
+            "wifi": 0,
+        }
+        for h in range(24)
+    ]
+
+    # Build daily map for all parsed rows
+    daily_map: dict[str, dict] = {}
+    for row, dt in parsed_rows:
+        dkey = dt.strftime("%Y-%m-%d")
+        verdict = str(row.get("verdict") or "").upper()
+        row_tech = str(row.get("technology") or "").upper()
+        has_wifi = isinstance(row.get("wifi_summary"), dict)
+
+        if dkey == selected_date:
+            hb = hourly[dt.hour]
+            hb["total"] += 1
+            if verdict == "PASS":
+                hb["pass"] += 1
+            elif verdict == "FAIL":
+                hb["fail"] += 1
+            else:
+                hb["other"] += 1
+            if row_tech == "GPON":
+                hb["gpon"] += 1
+            elif row_tech == "DOCSIS":
+                hb["docsis"] += 1
+            if has_wifi:
+                hb["wifi"] += 1
+
+        db = daily_map.get(dkey)
+        if db is None:
+            db = {
+                "date": dkey,
+                "label": dkey[5:],
+                "total": 0,
+                "pass": 0,
+                "fail": 0,
+                "other": 0,
+                "gpon": 0,
+                "docsis": 0,
+                "wifi": 0,
+            }
+            daily_map[dkey] = db
+        db["total"] += 1
+        if verdict == "PASS":
+            db["pass"] += 1
+        elif verdict == "FAIL":
+            db["fail"] += 1
+        else:
+            db["other"] += 1
+        if row_tech == "GPON":
+            db["gpon"] += 1
+        elif row_tech == "DOCSIS":
+            db["docsis"] += 1
+        if has_wifi:
+            db["wifi"] += 1
+
+    # Select daily window
+    mode_active = str(days_raw or "").strip().lower() == "active30"
+    if mode_active:
+        chosen_dates = sorted(sorted_active_dates[:30])
+        daily = [daily_map[d] for d in chosen_dates if d in daily_map]
+        days_out = "active30"
+    else:
+        try:
+            n_days = int(days_raw)
+        except (TypeError, ValueError):
+            n_days = 14
+        n_days = max(1, min(n_days, 180))
+        days_out = str(n_days)
+        end_dt = now_local.date()
+        start_dt = end_dt - timedelta(days=n_days - 1)
+        daily = []
+        cur = start_dt
+        while cur <= end_dt:
+            dkey = cur.strftime("%Y-%m-%d")
+            daily.append(
+                daily_map.get(
+                    dkey,
+                    {
+                        "date": dkey,
+                        "label": cur.strftime("%d/%m"),
+                        "total": 0,
+                        "pass": 0,
+                        "fail": 0,
+                        "other": 0,
+                        "gpon": 0,
+                        "docsis": 0,
+                        "wifi": 0,
+                    },
+                )
+            )
+            cur += timedelta(days=1)
+        for item in daily:
+            try:
+                item["label"] = datetime.strptime(item["date"], "%Y-%m-%d").strftime("%d/%m")
+            except ValueError:
+                pass
+    if mode_active:
+        for item in daily:
+            try:
+                item["label"] = datetime.strptime(item["date"], "%Y-%m-%d").strftime("%d/%m")
+            except ValueError:
+                pass
+
+    day_total = sum(h["total"] for h in hourly)
+    day_pass = sum(h["pass"] for h in hourly)
+    day_fail = sum(h["fail"] for h in hourly)
+    day_active_hours = sum(1 for h in hourly if h["total"] > 0)
+    peak_h = max(hourly, key=lambda x: x["total"]) if day_total > 0 else None
+
+    range_total = sum(d["total"] for d in daily)
+    range_pass = sum(d["pass"] for d in daily)
+    range_fail = sum(d["fail"] for d in daily)
+    range_active_days = sum(1 for d in daily if d["total"] > 0)
+
+    return {
+        "ok": True,
+        "today": today_str,
+        "selected_date": selected_date,
+        "latest_active_date": latest_active_date,
+        "latest_active_count": all_dates_counts.get(latest_active_date, 0),
+        "days": days_out,
+        "tech": tech_filter,
+        "available_dates": [
+            {"date": d, "total": all_dates_counts[d]}
+            for d in sorted_active_dates[:30]
+        ],
+        "kpis": {
+            "total_all": total_all,
+            "pass_all": pass_all,
+            "fail_all": fail_all,
+            "pass_rate_all": round((pass_all * 100.0) / total_all, 1) if total_all else 0.0,
+            "gpon_all": gpon_all,
+            "docsis_all": docsis_all,
+            "wifi_all": wifi_all,
+            "day_total": day_total,
+            "day_pass": day_pass,
+            "day_fail": day_fail,
+            "day_pass_rate": round((day_pass * 100.0) / day_total, 1) if day_total else 0.0,
+            "day_active_hours": day_active_hours,
+            "day_avg_per_hour": round(day_total / day_active_hours, 1) if day_active_hours else 0.0,
+            "day_peak_hour": peak_h["label"] if peak_h else "—",
+            "day_peak_count": peak_h["total"] if peak_h else 0,
+            "range_total": range_total,
+            "range_pass": range_pass,
+            "range_fail": range_fail,
+            "range_pass_rate": round((range_pass * 100.0) / range_total, 1) if range_total else 0.0,
+            "range_active_days": range_active_days,
+            "range_avg_per_day": round(range_total / range_active_days, 1) if range_active_days else 0.0,
+        },
+        "hourly": hourly,
+        "daily": daily,
+    }
+
+
 def _catalog_row(
     report: dict,
     run_id: str,
@@ -1976,6 +2398,13 @@ def _catalog_row(
         "search": _serial_search(dut.get("serial") or ""),
         "job": report.get("job") or "",
         "started_at": human_clock(str(report.get("started_at_local") or "")),
+        "started_local_iso": str(
+            report.get("started_at_local")
+            or report.get("finished_at_local")
+            or report.get("started_at_utc")
+            or ""
+        ),
+        "wifi_summary": _wifi_summary_from_report(report, dut, scope),
         "has_report": True,
         "stored": ont_synced,
         "cloud_ont": ont_synced,
