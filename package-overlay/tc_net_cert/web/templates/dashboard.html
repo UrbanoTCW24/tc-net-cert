@@ -359,6 +359,42 @@
     #discover-cancel { margin-top: 0; }
     .sound-toggle-btn { font-size: 0.82rem; padding: 0.25rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; color: #334155; margin: 0; white-space: nowrap; }
     .sound-toggle-btn.muted { opacity: 0.55; background: #f1f5f9; }
+
+    /* tc-uix-responsive-type-v5 */
+    html { font-size: clamp(12.5px, 0.45vw + 9px, 16px); }
+    header.topbar h1 { font-size: clamp(0.95rem, 1.05vw, 1.15rem); }
+    header.topbar p { font-size: clamp(0.7rem, 0.75vw, 0.8rem); }
+    .note, .banner { font-size: clamp(0.78rem, 0.85vw, 0.92rem); }
+    .pill, .sync-rules-btn, .update-check-btn, .update-apply-btn { font-size: clamp(0.68rem, 0.72vw, 0.78rem); }
+    .live-banks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+    @media (min-width: 1520px) {
+      .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .live-banks, .bench-readings, .bench-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+    .lan-head { padding: 0.42rem 0.6rem; gap: 0.35rem; }
+    .lan-head h3 { font-size: clamp(0.72rem, 0.78vw, 0.85rem); min-width: 0; }
+    .badge { font-size: clamp(0.62rem, 0.66vw, 0.72rem); padding: 0.1rem 0.38rem; }
+    .lan-card .body { padding: 0.55rem 0.65rem; }
+    .lan-card .now { font-size: clamp(0.72rem, 0.78vw, 0.84rem); margin: 0 0 0.4rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .lan-card button { margin: 0 0 0.5rem; padding: 0.32rem 0.55rem; font-size: clamp(0.72rem, 0.76vw, 0.82rem); width: 100%; }
+    .lan-card dl { grid-template-columns: minmax(4.2rem, auto) minmax(0, 1fr); gap: 0.18rem 0.5rem; font-size: clamp(0.72rem, 0.78vw, 0.84rem); line-height: 1.32; }
+    .lan-card dt { white-space: nowrap; color: #64748b; }
+    .lan-card dd { min-width: 0; overflow-wrap: anywhere; word-break: break-word; font-weight: 500; color: #0f172a; text-align: right; }
+    .bench-creds { grid-template-columns: minmax(6.2rem, 8.4rem) minmax(0, 1fr); }
+    .bench-creds label { font-size: clamp(0.7rem, 0.75vw, 0.8rem); }
+    .bench-creds input { font-size: clamp(0.75rem, 0.8vw, 0.86rem); }
+    .reading-grid { grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: 0.45rem; }
+    .metric { padding: 0.48rem 0.58rem; min-height: 3.4rem; }
+    .metric small { font-size: clamp(0.58rem, 0.62vw, 0.68rem); }
+    .metric b { font-size: clamp(0.75rem, 0.84vw, 0.9rem); line-height: 1.25; overflow-wrap: anywhere; word-break: break-word; }
+    table { font-size: clamp(0.72rem, 0.78vw, 0.86rem); }
+    th, td { overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -416,6 +452,7 @@
         <button type="button" id="btn-check-update" class="update-check-btn" title="Buscar versión (GitHub fleet-manifest / Supabase)">Buscar actualización</button>
         <button type="button" id="btn-apply-update" class="update-apply-btn" hidden title="Instalar wheel publicado">Actualizar software</button>
         <span id="update-pill" class="pill update-pill" hidden title="Actualización disponible"></span>
+        <button type="button" id="btn-sound-toggle" class="sound-toggle-btn" title="Sonido PASS/FAIL activo (clic para silenciar)">🔊</button>
         <button type="button" id="btn-sound-toggle" class="sound-toggle-btn" title="Sonido PASS/FAIL activo (clic para silenciar)">🔊</button>
         <span id="link-badge" class="pill">Sin medición</span>
         <span id="header-run">{{ cert.run_id if cert else "—" }}</span>
