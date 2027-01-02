@@ -197,11 +197,39 @@ def list_archived_reports(run_dir: Path) -> list[Path]:
     return sorted(found, key=lambda path: path.stat().st_mtime_ns)
 
 
+_SKIP_DIRS = frozenset({"raw", "measurements", ".git", "__pycache__"})
+
+
+def _iter_run_dirs(runs_root: Path, _depth: int = 0) -> list[Path]:
+    """Scan run directories without descending into per-run raw/ trees."""
+    if _depth > 4:
+        return []
+    found: list[Path] = []
+    try:
+        entries = list(os.scandir(runs_root))
+    except OSError:
+        return found
+    for entry in entries:
+        try:
+            if not entry.is_dir(follow_symlinks=False):
+                continue
+        except OSError:
+            continue
+        name = entry.name
+        if name in _SKIP_DIRS:
+            continue
+        if RUN_ID_RE.fullmatch(name) is not None:
+            found.append(Path(entry.path))
+            continue
+        found.extend(_iter_run_dirs(Path(entry.path), _depth + 1))
+    return found
+
+
 def find_run(runs_root: Path, run_id: str) -> Path | None:
     if not runs_root.exists() or RUN_ID_RE.fullmatch(run_id) is None:
         return None
-    for path in runs_root.rglob(run_id):
-        if path.is_dir() and path.name == run_id:
+    for path in _iter_run_dirs(runs_root):
+        if path.name == run_id:
             return path
     return None
 
@@ -209,12 +237,7 @@ def find_run(runs_root: Path, run_id: str) -> Path | None:
 def list_runs(runs_root: Path) -> list[Path]:
     if not runs_root.exists():
         return []
-    found = [
-        path
-        for pattern in ("TC-*", "TCNC-*")
-        for path in runs_root.rglob(pattern)
-        if path.is_dir() and (_SERVICE_RE.fullmatch(path.name) or _LEGACY_RE.fullmatch(path.name))
-    ]
+    found = _iter_run_dirs(runs_root)
     return sorted(found, key=lambda path: (path.stat().st_mtime_ns, path.name))
 
 
@@ -222,8 +245,8 @@ def _highest_service_order(runs_root: Path) -> int:
     highest = 0
     if not runs_root.exists():
         return highest
-    for path in runs_root.rglob("TC-*"):
-        match = _SERVICE_RE.fullmatch(path.name) if path.is_dir() else None
+    for path in _iter_run_dirs(runs_root):
+        match = _SERVICE_RE.fullmatch(path.name)
         if match:
             highest = max(highest, int(match.group(1)))
     return highest

@@ -12,6 +12,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -1523,6 +1524,31 @@ def _run_stored_in_cloud(run_id: str, report: dict, stored: set[str]) -> bool:
 
 _CATALOG_CACHE: tuple[float, list[dict]] | None = None
 _CATALOG_CACHE_TTL_S = 8.0
+_CATALOG_LOCK = threading.Lock()
+_REPORT_JSON_CACHE: dict[Path, tuple[int, dict]] = {}
+_REPORT_JSON_LOCK = threading.Lock()
+
+
+def _read_json_cached(path: Path) -> dict | None:
+    try:
+        mtime_ns = path.stat().st_mtime_ns
+    except OSError:
+        return None
+    with _REPORT_JSON_LOCK:
+        cached = _REPORT_JSON_CACHE.get(path)
+        if cached is not None and cached[0] == mtime_ns:
+            return cached[1]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    with _REPORT_JSON_LOCK:
+        if len(_REPORT_JSON_CACHE) > 8192:
+            _REPORT_JSON_CACHE.clear()
+        _REPORT_JSON_CACHE[path] = (mtime_ns, data)
+    return data
 
 
 def _catalog_cached(root: Path, stored: set[str] | None = None) -> list[dict]:
@@ -1532,25 +1558,29 @@ def _catalog_cached(root: Path, stored: set[str] | None = None) -> list[dict]:
         cached_at, rows = _CATALOG_CACHE
         if now - cached_at < _CATALOG_CACHE_TTL_S:
             return rows
-    rows = _catalog(root, stored=stored)
     if stored is None:
-        _CATALOG_CACHE = (now, rows)
-    return rows
+        with _CATALOG_LOCK:
+            now = time.monotonic()
+            if _CATALOG_CACHE is not None:
+                cached_at, rows = _CATALOG_CACHE
+                if now - cached_at < _CATALOG_CACHE_TTL_S:
+                    return rows
+            rows = _catalog(root, stored=None)
+            _CATALOG_CACHE = (time.monotonic(), rows)
+            return rows
+    return _catalog(root, stored=stored)
 
 
 def _catalog(root: Path, stored: set[str] | None = None) -> list[dict]:
-    from tc_net_cert.storage.runs import find_run, list_archived_reports
+    from tc_net_cert.storage.runs import list_archived_reports
 
     rows: list[dict] = []
     for path in reversed(list_runs(root)):
-        folder = find_run(root, path.name) or path
+        folder = path
         batch: list[dict] = []
         for archived in reversed(list_archived_reports(folder)):
-            try:
-                report = json.loads(archived.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if isinstance(report, dict):
+            report = _read_json_cached(archived)
+            if report is not None:
                 batch.extend(
                     _catalog_entries(
                         report,
@@ -1561,7 +1591,7 @@ def _catalog(root: Path, stored: set[str] | None = None) -> list[dict]:
                         archived=True,
                     )
                 )
-        report = _read_report(root, path.name)
+        report = _read_json_cached(folder / "report.json")
         if report is not None:
             batch.extend(_catalog_entries(report, path.name, stored, root, measurement="", archived=False))
         elif not batch:
