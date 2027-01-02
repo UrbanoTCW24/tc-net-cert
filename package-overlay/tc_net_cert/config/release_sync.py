@@ -129,18 +129,29 @@ def _fetch_manifest_url(fields: dict[str, str]) -> dict:
     except ImportError:
         return {}
     stamp = int(time.time())
-    for base in candidates:
-        for url in (base, f"{base}?t={stamp}"):
+    headers = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
+    best_offer: dict = {}
+    has_custom = custom.startswith("https://")
+    for idx, base in enumerate(candidates):
+        found: dict = {}
+        for url in (f"{base}?t={stamp}", base):
             try:
-                response = requests.get(url, timeout=12)
+                response = requests.get(url, timeout=12, headers=headers)
                 if response.status_code != 200:
                     continue
                 offer = _manifest_to_offer(response.json())
                 if offer:
-                    return offer
+                    found = offer
+                    break
             except Exception:
                 continue
-    return {}
+        if not found:
+            continue
+        if has_custom and idx == 0:
+            return found
+        if not best_offer or version_newer(str(found.get("version") or ""), str(best_offer.get("version") or "")):
+            best_offer = found
+    return best_offer
 
 
 _lab_releases_available: bool | None = None
@@ -284,6 +295,7 @@ def sync_release_offer(
     result = {
         "ok": not wheel_err,
         "app_version": current,
+        "latest_version": remote_ver,
         "update_pending": pending,
         "update_version": remote_ver if pending else "",
         "update_url": url if pending else "",

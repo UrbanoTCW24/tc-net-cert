@@ -951,12 +951,21 @@ def _handler(
                 if not url:
                     self._json(400, {"ok": False, "error": "No hay paquete de actualización configurado."})
                     return
-                from tc_net_cert.config.release_sync import validate_wheel_artifact
+                from tc_net_cert.config.release_sync import validate_wheel_artifact, version_newer
 
                 remote_ver = str(offer.get("version") or body.get("version") or "").strip()
                 wheel_err = validate_wheel_artifact(url=url, version=remote_ver)
                 if wheel_err:
                     self._json(400, {"ok": False, "error": wheel_err})
+                    return
+                if remote_ver and not bool(body.get("force")) and not version_newer(remote_ver, __version__):
+                    self._json(
+                        409,
+                        {
+                            "ok": False,
+                            "error": f"La estación ya está en v{__version__} (manifiesto: v{remote_ver}). No hay actualización pendiente.",
+                        },
+                    )
                     return
                 if url.startswith("https://") and not sha256:
                     self._json(
@@ -977,16 +986,45 @@ def _handler(
                 log_path = Path("/var/lib/tc-net-cert/last-update.log")
                 try:
                     log_path.parent.mkdir(parents=True, exist_ok=True)
-                    logf = log_path.open("a", encoding="utf-8")
-                    logf.write(f"\n--- panel OTA {time.strftime('%Y-%m-%dT%H:%M:%S')} pid pending ---\n")
-                    logf.flush()
-                    proc = subprocess.Popen(
-                        cmd,
-                        stdout=logf,
-                        stderr=subprocess.STDOUT,
-                        close_fds=True,
-                    )
-                except OSError as exc:
+                    with log_path.open("a", encoding="utf-8") as logf:
+                        logf.write(f"\n--- panel OTA {time.strftime('%Y-%m-%dT%H:%M:%S')} target={remote_ver} ---\n")
+                    systemd_run = shutil.which("systemd-run")
+                    proc_pid = 0
+                    launched = False
+                    if os.geteuid() == 0 and systemd_run:
+                        unit_name = f"tc-net-cert-web-ota-{int(time.time())}"
+                        sr = subprocess.run(
+                            [
+                                systemd_run,
+                                "--no-block",
+                                "--collect",
+                                "--unit",
+                                unit_name,
+                                "--description",
+                                "TC-NET-CERT panel OTA update",
+                                f"--property=StandardOutput=append:{log_path}",
+                                f"--property=StandardError=append:{log_path}",
+                                *cmd,
+                            ],
+                            capture_output=True,
+                            text=True,
+                            timeout=15,
+                            check=False,
+                        )
+                        if sr.returncode == 0:
+                            launched = True
+                    if not launched:
+                        logf = log_path.open("a", encoding="utf-8")
+                        proc = subprocess.Popen(
+                            cmd,
+                            stdout=logf,
+                            stderr=subprocess.STDOUT,
+                            close_fds=True,
+                            start_new_session=True,
+                        )
+                        proc_pid = proc.pid
+                    proc = type("_OtaProc", (), {"pid": proc_pid})()
+                except (OSError, subprocess.SubprocessError) as exc:
                     self._json(500, {"ok": False, "error": f"No se pudo lanzar la actualización: {exc}"})
                     return
                 self._json(
