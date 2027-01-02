@@ -336,6 +336,29 @@
     .portal-global-feedback { margin: 0.2rem 0 0.4rem; min-height: 0; }
     .portal-global-feedback:empty, #portal-module-note:empty, #story:empty, #portal-story:empty { display: none; }
     .banner { margin: 0.6rem 0.9rem 0; }
+
+    /* tc-uix-polish-v4 */
+    header.topbar { height: auto; min-height: 3.4rem; padding: 0.45rem 0.9rem; gap: 0.5rem 0.85rem; flex-wrap: wrap; }
+    .badges { flex-wrap: wrap; gap: 0.4rem; }
+    .pill, .sync-rules-btn, .update-check-btn, .update-apply-btn { white-space: nowrap; }
+    #portal-module-title { font-size: 1rem; margin: 0 0 0.4rem; }
+    .bench-creds { grid-template-columns: 8.6rem minmax(0, 1fr); gap: 0.4rem 0.65rem; align-items: center; margin-top: 0.45rem; }
+    .bench-creds label { font-size: 0.76rem; color: #334155; font-weight: 500; margin: 0; line-height: 1.2; }
+    .bench-creds input { font-size: 0.82rem; padding: 0.34rem 0.55rem; min-height: 1.9rem; }
+    .bench-creds .bench-span-2 { grid-column: auto; }
+    .bench-cred-tools { margin-top: 0.45rem; }
+    .bench-grid .mini-actions { margin-top: 0.5rem; gap: 0.4rem; }
+    .bench-grid .mini-actions button { padding: 0.4rem 0.65rem; font-size: 0.78rem; }
+    .reading-grid { grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: 0.45rem; }
+    .metric { padding: 0.5rem 0.6rem; min-height: 3.5rem; }
+    .metric b { font-size: 0.84rem; line-height: 1.25; overflow-wrap: anywhere; }
+    .cards { grid-template-columns: repeat(auto-fit, minmax(9.4rem, 1fr)); gap: 0.6rem; }
+    .lan-head { padding: 0.45rem 0.6rem; gap: 0.35rem; flex-wrap: nowrap; }
+    .lan-head h3 { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge { white-space: nowrap; flex-shrink: 0; }
+    #discover-cancel { margin-top: 0; }
+    .sound-toggle-btn { font-size: 0.82rem; padding: 0.25rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; color: #334155; margin: 0; white-space: nowrap; }
+    .sound-toggle-btn.muted { opacity: 0.55; background: #f1f5f9; }
   </style>
 </head>
 <body>
@@ -393,6 +416,7 @@
         <button type="button" id="btn-check-update" class="update-check-btn" title="Buscar versión (GitHub fleet-manifest / Supabase)">Buscar actualización</button>
         <button type="button" id="btn-apply-update" class="update-apply-btn" hidden title="Instalar wheel publicado">Actualizar software</button>
         <span id="update-pill" class="pill update-pill" hidden title="Actualización disponible"></span>
+        <button type="button" id="btn-sound-toggle" class="sound-toggle-btn" title="Sonido PASS/FAIL activo (clic para silenciar)">🔊</button>
         <span id="link-badge" class="pill">Sin medición</span>
         <span id="header-run">{{ cert.run_id if cert else "—" }}</span>
       </div>
@@ -550,6 +574,7 @@
         <p id="portal-module-note" class="note">GPON. Lectura y certificación por cable en bancos A (LAN1–LAN4) y B (LAN5–LAN8). La LAN nativa de la PC solo lleva Internet hacia la base de datos. El Wi-Fi de la estación sirve para medir 2.4 y 5 GHz.</p>
         <div class="bench-toolbar run-actions">
           <button id="discover-benches" type="button">Buscar ambos bancos</button>
+          <button id="discover-cancel" class="stop" type="button" hidden>Detener búsqueda</button>
           <button id="certify-benches-both" type="button">2 · Throughput A+B simultáneo</button>
         </div>
         <p id="portal-feedback" class="note portal-global-feedback"></p>
@@ -3418,10 +3443,13 @@
       if (liveDetail) liveDetail.textContent = "Sin medición.";
       const portalLiveDetail = document.getElementById("portal-live-detail");
       if (portalLiveDetail) portalLiveDetail.textContent = "Sin medición activa.";
-      const hint =
-        job && job.exit_code === 0
-          ? "Certificación terminada."
-          : "Certificación finalizada.";
+      const isPass = Boolean(
+        job && (job.exit_code === 0 || (job.log && /FINAL RESULT:\s*PASS/i.test(job.log)))
+      );
+      if (typeof playCertSound === "function") playCertSound(isPass);
+      const hint = isPass
+        ? "Certificación terminada (PASS)."
+        : "Certificación finalizada (FAIL).";
       setPortalFeedback(hint + " Pantalla limpia para el siguiente equipo; consulta Historial de mediciones.");
     }
 
@@ -3441,7 +3469,116 @@
       if (route && text) route.textContent = text;
     }
 
+    let activeDiscoverAbort = null;
+    let discoverCanceledByUser = false;
+    let tcAudioCtx = null;
+
+    function ensureAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!tcAudioCtx) {
+        try {
+          tcAudioCtx = new Ctx();
+        } catch (_err) {
+          return null;
+        }
+      }
+      if (tcAudioCtx.state === "suspended") {
+        tcAudioCtx.resume().catch(() => {});
+      }
+      return tcAudioCtx;
+    }
+
+    document.addEventListener("pointerdown", () => { ensureAudioContext(); }, { once: true, passive: true });
+
+    function isSoundMuted() {
+      try {
+        return localStorage.getItem("tc-sound-muted") === "1";
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function playCertSound(passed) {
+      if (isSoundMuted()) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime + 0.02;
+      const notes = passed
+        ? [
+            { freq: 523.25, start: 0.00, dur: 0.14, type: "triangle", gain: 0.18 },
+            { freq: 659.25, start: 0.13, dur: 0.14, type: "triangle", gain: 0.18 },
+            { freq: 783.99, start: 0.26, dur: 0.30, type: "sine", gain: 0.22 },
+          ]
+        : [
+            { freq: 392.00, start: 0.00, dur: 0.20, type: "sawtooth", gain: 0.13 },
+            { freq: 311.13, start: 0.22, dur: 0.20, type: "sawtooth", gain: 0.13 },
+            { freq: 233.08, start: 0.44, dur: 0.34, type: "sawtooth", gain: 0.15 },
+          ];
+      for (const n of notes) {
+        try {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = n.type;
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          g.gain.setValueAtTime(0.0001, now + n.start);
+          g.gain.exponentialRampToValueAtTime(n.gain, now + n.start + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+    }
+
+    (function initSoundToggle() {
+      const btn = document.getElementById("btn-sound-toggle");
+      if (!btn) return;
+      function paintBtn() {
+        const muted = isSoundMuted();
+        btn.textContent = muted ? "🔇" : "🔊";
+        btn.classList.toggle("muted", muted);
+        btn.title = muted
+          ? "Sonido silenciado (clic para activar)"
+          : "Sonido PASS/FAIL activo (clic para silenciar)";
+      }
+      paintBtn();
+      btn.addEventListener("click", () => {
+        const next = !isSoundMuted();
+        try {
+          localStorage.setItem("tc-sound-muted", next ? "1" : "0");
+        } catch (_err) {
+          /* ignore */
+        }
+        paintBtn();
+        if (!next) playCertSound(true);
+      });
+    })();
+
+    (function initDiscoverCancel() {
+      const btn = document.getElementById("discover-cancel");
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        if (activeDiscoverAbort) {
+          discoverCanceledByUser = true;
+          try {
+            activeDiscoverAbort.abort();
+          } catch (_err) {
+            /* ignore */
+          }
+        }
+      });
+    })();
+
     function setDiscoverButtonsDisabled(mode, disabled) {
+      const cancelBtn = document.getElementById("discover-cancel");
+      if (cancelBtn) {
+        cancelBtn.hidden = !disabled;
+        cancelBtn.disabled = !disabled;
+      }
       if (mode === "all") {
         document.querySelectorAll("[data-bench-discover], #discover-benches").forEach((node) => {
           node.disabled = disabled;
@@ -3497,6 +3634,8 @@
       const fallback = benchCredentialFields("A");
       let payload;
       const abort = new AbortController();
+      activeDiscoverAbort = abort;
+      discoverCanceledByUser = false;
       const discoverTimer = window.setTimeout(() => abort.abort(), 180000);
       try {
         const response = await fetch("/api/benches/discover", {
@@ -3515,9 +3654,11 @@
         });
         payload = await response.json();
       } catch (_err) {
-        const timedOut = _err && _err.name === "AbortError";
+        const aborted = _err && _err.name === "AbortError";
         setPortalFeedback(
-          timedOut
+          aborted && discoverCanceledByUser
+            ? "Búsqueda detenida por el operador."
+            : aborted
             ? "El scraper tardó más de 3 min. Si acabas de certificar, pulsa Recuperar namespaces y Buscar de nuevo."
             : "No se pudo contactar al panel. Recarga e intenta de nuevo."
         );
@@ -3529,6 +3670,8 @@
         return;
       } finally {
         window.clearTimeout(discoverTimer);
+        if (activeDiscoverAbort === abort) activeDiscoverAbort = null;
+        discoverCanceledByUser = false;
       }
       const items = (payload.benches || []).filter((row) => !row.bench_id || targets.includes(row.bench_id));
       let successIds = [];
