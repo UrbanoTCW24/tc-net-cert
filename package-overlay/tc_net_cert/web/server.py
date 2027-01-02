@@ -467,6 +467,68 @@ def _handler(
                     _invalidate_catalog_cache()
                 self._json(200, _build_wifi_history_payload(root))
                 return
+            # tc-wifi-dash-excel-v18
+            if path == "/api/stats/export-excel":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                from tc_net_cert.storage.etl_excel import export_dashboard_xlsx
+
+                params = parse_qs(parsed.query or "")
+                req_date = str((params.get("date") or [""])[0] or "").strip()
+                req_days = str((params.get("days") or ["14"])[0] or "14").strip()
+                req_tech = str((params.get("tech") or ["ALL"])[0] or "ALL").strip().upper()
+                config, _ports = self._station_view()
+                stats_payload = _build_stats_summary_payload(
+                    root, date_str=req_date, days_raw=req_days, tech=req_tech
+                )
+                xlsx_bytes, filename, total = export_dashboard_xlsx(
+                    stats_payload, station=str(config.station or "")
+                )
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("X-ETL-Row-Count", str(total))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(xlsx_bytes)))
+                self.end_headers()
+                self.wfile.write(xlsx_bytes)
+                return
+            if path == "/api/wifi/export-excel":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                from tc_net_cert.storage.etl_excel import export_wifi_history_xlsx
+
+                params = parse_qs(parsed.query or "")
+                req_q = str((params.get("q") or [""])[0] or "").strip()
+                req_v = str((params.get("verdict") or ["ALL"])[0] or "ALL").strip().upper()
+                req_sc = str((params.get("sort_col") or [""])[0] or "").strip()
+                req_sd = str((params.get("sort_dir") or ["asc"])[0] or "asc").strip()
+                config, _ports = self._station_view()
+                xlsx_bytes, filename, total = export_wifi_history_xlsx(
+                    _build_wifi_history_payload(root),
+                    station=str(config.station or ""),
+                    query=req_q,
+                    verdict=req_v,
+                    sort_col=req_sc,
+                    sort_dir=req_sd,
+                )
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("X-ETL-Row-Count", str(total))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(xlsx_bytes)))
+                self.end_headers()
+                self.wfile.write(xlsx_bytes)
+                return
             if path == "/api/stats/summary":
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
@@ -644,7 +706,7 @@ def _handler(
                 self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
                 return
             length = int(self.headers.get("Content-Length") or "0")
-            max_body = 524288 if path in {"/api/reference/import", "/api/portals/import"} else 16384
+            max_body = 524288 if path in {"/api/reference/import", "/api/portals/import", "/api/wifi/export-excel"} else 16384
             if length < 0 or length > max_body:
                 self.send_error(413)
                 return
@@ -680,6 +742,30 @@ def _handler(
                     self._json(400, {"ok": False, "error": str(exc)})
                     return
                 self._json(200, {"ok": True, "link": reading, **_status_payload(root, console, monitor, ports)})
+                return
+            if path == "/api/wifi/export-excel":
+                from tc_net_cert.storage.etl_excel import export_wifi_history_xlsx
+
+                xlsx_bytes, filename, total = export_wifi_history_xlsx(
+                    _build_wifi_history_payload(root),
+                    station=str(config.station or ""),
+                    query=str(body.get("q") or ""),
+                    verdict=str(body.get("verdict") or "ALL"),
+                    col_filters=body.get("col_filters") if isinstance(body.get("col_filters"), dict) else None,
+                    sort_col=str(body.get("sort_col") or ""),
+                    sort_dir=str(body.get("sort_dir") or "asc"),
+                )
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("X-ETL-Row-Count", str(total))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(xlsx_bytes)))
+                self.end_headers()
+                self.wfile.write(xlsx_bytes)
                 return
             if path == "/api/wifi":
                 action = str(body.get("action") or "")

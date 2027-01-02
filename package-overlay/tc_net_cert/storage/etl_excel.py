@@ -495,3 +495,278 @@ def export_runs_xlsx(
     tag_tech = tech_f.lower()
     filename = f"TC-LAB-ETL_{safe_station}_{tag_tech}_{tag_dates}.xlsx"
     return xlsx_bytes, filename, total
+# tc-wifi-dash-excel-v18
+def _wifi_col_value(item: dict, col: str) -> str:
+    if col == "run_id":
+        return str(item.get("run_id") or "—")
+    if col == "bench_label":
+        return str(item.get("bench_label") or "—")
+    if col == "serial":
+        return str(item.get("serial") or "—")
+    if col == "model":
+        m = str(item.get("model") or "—")
+        t = str(item.get("technology") or "").strip()
+        return f"{m} ({t})" if t else m
+    if col == "ssid_50":
+        return str(item.get("ssid_50") or "—")
+    if col == "mbps_50":
+        v = item.get("mbps_50")
+        return f"{v} Mbps" if v is not None else "Sin dato"
+    if col == "ssid_24":
+        return str(item.get("ssid_24") or "—")
+    if col == "mbps_24":
+        v = item.get("mbps_24")
+        return f"{v} Mbps" if v is not None else "Sin dato"
+    if col == "wifi_verdict":
+        return str(item.get("wifi_verdict") or "—").upper()
+    if col == "started_at":
+        return str(item.get("started_at") or "—")
+    return str(item.get(col) or "")
+
+
+def export_wifi_history_xlsx(
+    wifi_payload: dict,
+    *,
+    station: str = "",
+    query: str = "",
+    verdict: str = "ALL",
+    col_filters: dict[str, list[str]] | None = None,
+    sort_col: str = "",
+    sort_dir: str = "asc",
+) -> tuple[bytes, str, int]:
+    """Export filtered Wi-Fi History items into a 2-sheet Excel (.xlsx) workbook."""
+    items = list(wifi_payload.get("items") or [])
+    q = (query or "").strip().lower()
+    vf = (verdict or "ALL").strip().upper()
+    cfilters = col_filters if isinstance(col_filters, dict) else {}
+
+    filtered: list[dict] = []
+    for item in items:
+        if vf != "ALL" and str(item.get("wifi_verdict") or "").upper() != vf:
+            continue
+        if q:
+            hay = " ".join(
+                str(item.get(k) or "")
+                for k in ("run_id", "serial", "search", "model", "brand", "ssid_50", "ssid_24", "bench_label")
+            ).lower()
+            if q not in hay:
+                continue
+        skip = False
+        for col, allowed in cfilters.items():
+            if not isinstance(allowed, list) or not allowed:
+                continue
+            val = _wifi_col_value(item, col)
+            if val not in allowed:
+                skip = True
+                break
+        if not skip:
+            filtered.append(item)
+
+    if sort_col:
+        rev = str(sort_dir or "asc").lower() == "desc"
+
+        def _skey(it: dict):
+            if sort_col in {"mbps_50", "mbps_24"}:
+                v = it.get(sort_col)
+                return (1, 0.0) if v is None else (0, float(v))
+            if sort_col == "started_at":
+                return (0, str(it.get("sort_key") or it.get("started_local_iso") or ""))
+            return (0, _wifi_col_value(it, sort_col).lower())
+
+        filtered.sort(key=_skey, reverse=rev)
+
+    headers = [
+        "Orden TC",
+        "Banco",
+        "SN",
+        "Modelo",
+        "Tecnologia",
+        "SSID 5.0 GHz",
+        "5.0 GHz (Mbps)",
+        "Estado 5.0 GHz",
+        "SSID 2.4 GHz",
+        "2.4 GHz (Mbps)",
+        "Estado 2.4 GHz",
+        "Resultado Wi-Fi",
+        "Observacion",
+        "Inicio",
+        "Reintento",
+    ]
+    rows: list[list[Any]] = []
+    pass_n = fail_n = skip_n = 0
+    v50: list[float] = []
+    v24: list[float] = []
+
+    for it in filtered:
+        wv = str(it.get("wifi_verdict") or "").upper()
+        if wv == "PASS":
+            pass_n += 1
+        elif wv == "FAIL":
+            fail_n += 1
+        else:
+            skip_n += 1
+        if isinstance(it.get("mbps_50"), (int, float)):
+            v50.append(float(it["mbps_50"]))
+        if isinstance(it.get("mbps_24"), (int, float)):
+            v24.append(float(it["mbps_24"]))
+        rows.append(
+            [
+                str(it.get("run_id") or ""),
+                str(it.get("bench_label") or ""),
+                str(it.get("serial") or ""),
+                str(it.get("model") or ""),
+                str(it.get("technology") or ""),
+                str(it.get("ssid_50") or ""),
+                it.get("mbps_50") if it.get("mbps_50") is not None else "",
+                str(it.get("verdict_50") or ""),
+                str(it.get("ssid_24") or ""),
+                it.get("mbps_24") if it.get("mbps_24") is not None else "",
+                str(it.get("verdict_24") or ""),
+                wv,
+                str(it.get("reason") or ""),
+                str(it.get("started_at") or ""),
+                bool(it.get("archived")),
+            ]
+        )
+
+    total = len(rows)
+    avg50 = round(sum(v50) / len(v50), 1) if v50 else ""
+    avg24 = round(sum(v24) / len(v24), 1) if v24 else ""
+    pct = round((pass_n * 100.0) / total, 1) if total else 0.0
+    now_str = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
+    summary_rows = [
+        ["Laboratorio", station or "LAB"],
+        ["Generado el", now_str],
+        ["Total pruebas Wi-Fi exportadas", total],
+        ["PASS Wi-Fi", pass_n],
+        ["FAIL Wi-Fi", fail_n],
+        ["Omitidas", skip_n],
+        ["% PASS Wi-Fi", pct],
+        ["Promedio 5.0 GHz (Mbps)", avg50],
+        ["Promedio 2.4 GHz (Mbps)", avg24],
+        ["Filtro texto", query or "—"],
+        ["Filtro resultado", vf],
+        ["Filtros por columna activos", len([k for k, v in cfilters.items() if v])],
+    ]
+
+    xlsx_bytes = build_xlsx_workbook(
+        [
+            {
+                "name": "Historial_WiFi",
+                "headers": headers,
+                "rows": rows,
+                "verdict_cols": {7, 10, 11},
+                "freeze_top": True,
+                "autofilter": True,
+            },
+            {
+                "name": "Resumen_WiFi",
+                "headers": ["Indicador", "Valor"],
+                "rows": summary_rows,
+                "freeze_top": True,
+                "autofilter": False,
+            },
+        ]
+    )
+    safe_station = re.sub(r"[^A-Za-z0-9_-]", "", station or "LAB") or "LAB"
+    stamp = datetime.now().astimezone().strftime("%Y-%m-%d")
+    return xlsx_bytes, f"TC-LAB-WiFi_{safe_station}_{stamp}.xlsx", total
+
+
+def export_dashboard_xlsx(stats_payload: dict, *, station: str = "") -> tuple[bytes, str, int]:
+    """Export Dashboard production summary, hourly and daily tables into a 3-sheet .xlsx workbook."""
+    k = stats_payload.get("kpis") or {}
+    sel_date = str(stats_payload.get("selected_date") or "")
+    days = str(stats_payload.get("days") or "14")
+    tech = str(stats_payload.get("tech") or "ALL")
+    now_str = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
+
+    summary_rows = [
+        ["Laboratorio", station or "LAB"],
+        ["Generado el", now_str],
+        ["Fecha seleccionada (por hora)", sel_date],
+        ["Rango seleccionado (por dia)", "Ultimos 30 dias con pruebas" if days == "active30" else f"Ultimos {days} dias"],
+        ["Filtro tecnologia", tech],
+        ["Pruebas del dia", k.get("day_total", 0)],
+        ["PASS del dia", k.get("day_pass", 0)],
+        ["FAIL del dia", k.get("day_fail", 0)],
+        ["% PASS del dia", k.get("day_pass_rate", 0)],
+        ["Horas con actividad", k.get("day_active_hours", 0)],
+        ["Promedio por hora activa", k.get("day_avg_per_hour", 0)],
+        ["Hora pico", f"{k.get('day_peak_hour', '—')} ({k.get('day_peak_count', 0)} pruebas)"],
+        ["Pruebas en el periodo", k.get("range_total", 0)],
+        ["PASS en el periodo", k.get("range_pass", 0)],
+        ["FAIL en el periodo", k.get("range_fail", 0)],
+        ["Promedio por dia activo", k.get("range_avg_per_day", 0)],
+        ["Acumulado historico", k.get("total_all", 0)],
+        ["Historico GPON", k.get("gpon_all", 0)],
+        ["Historico DOCSIS", k.get("docsis_all", 0)],
+        ["Historico con Wi-Fi", k.get("wifi_all", 0)],
+    ]
+
+    hourly_headers = ["Hora", "Total", "PASS", "FAIL", "% PASS", "GPON", "DOCSIS", "Wi-Fi"]
+    hourly_rows: list[list[Any]] = []
+    for h in (stats_payload.get("hourly") or []):
+        tot = int(h.get("total") or 0)
+        pas = int(h.get("pass") or 0)
+        pct = round((pas * 100.0) / tot, 1) if tot else 0.0
+        hr = int(h.get("hour") or 0)
+        hourly_rows.append(
+            [
+                f"{hr:02d}:00 - {hr:02d}:59",
+                tot,
+                pas,
+                int(h.get("fail") or 0),
+                pct,
+                int(h.get("gpon") or 0),
+                int(h.get("docsis") or 0),
+                int(h.get("wifi") or 0),
+            ]
+        )
+
+    daily_headers = ["Fecha", "Total", "PASS", "FAIL", "% PASS", "GPON", "DOCSIS", "Wi-Fi"]
+    daily_rows: list[list[Any]] = []
+    for d in reversed(list(stats_payload.get("daily") or [])):
+        tot = int(d.get("total") or 0)
+        pas = int(d.get("pass") or 0)
+        pct = round((pas * 100.0) / tot, 1) if tot else 0.0
+        daily_rows.append(
+            [
+                str(d.get("date") or ""),
+                tot,
+                pas,
+                int(d.get("fail") or 0),
+                pct,
+                int(d.get("gpon") or 0),
+                int(d.get("docsis") or 0),
+                int(d.get("wifi") or 0),
+            ]
+        )
+
+    xlsx_bytes = build_xlsx_workbook(
+        [
+            {
+                "name": "Resumen_Dashboard",
+                "headers": ["Indicador", "Valor"],
+                "rows": summary_rows,
+                "freeze_top": True,
+                "autofilter": False,
+            },
+            {
+                "name": "Por_Hora",
+                "headers": hourly_headers,
+                "rows": hourly_rows,
+                "freeze_top": True,
+                "autofilter": True,
+            },
+            {
+                "name": "Por_Dia",
+                "headers": daily_headers,
+                "rows": daily_rows,
+                "freeze_top": True,
+                "autofilter": True,
+            },
+        ]
+    )
+    safe_station = re.sub(r"[^A-Za-z0-9_-]", "", station or "LAB") or "LAB"
+    return xlsx_bytes, f"TC-LAB-Dashboard_{safe_station}_{sel_date or 'hoy'}.xlsx", int(k.get("range_total") or 0)

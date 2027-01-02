@@ -1079,6 +1079,316 @@
         justify-content: center;
       }
     }
+    /* tc-wifi-dash-excel-css-v18 */
+    .tc-kpi-card {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .tc-kpi-card:hover {
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .dash-card {
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+    .dash-table-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #eef2f6;
+    }
+    .dash-pager-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .dash-pager-controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      margin: 0;
+    }
+    .dash-pager-controls select {
+      height: 32px;
+      padding: 2px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .dash-pager-controls button {
+      height: 32px;
+      padding: 0 11px;
+      font-size: 12px;
+    }
+    .wifi-ssid-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #dbe4ef;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wifi-ssid-box.band50 {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1e3a8a;
+    }
+    .wifi-ssid-box.band24 {
+      background: #ecfeff;
+      border-color: #a5f3fc;
+      color: #155e75;
+    }
+    .wifi-ssid-empty {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .wifi-speed-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+    .xl-th-inner {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+    .xl-filter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #475569;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .xl-filter-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .xl-filter-btn.active {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+    .xl-popover {
+      position: fixed;
+      z-index: 9999;
+      width: 260px;
+      max-width: calc(100vw - 24px);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #0f172a;
+      font-size: 12.5px;
+    }
+    .xl-popover[hidden] {
+      display: none !important;
+    }
+    .xl-pop-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .xl-sort-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .xl-sort-btn {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .xl-sort-btn:hover {
+      background: #e2e8f0;
+    }
+    .xl-sort-btn.active {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .xl-pop-search {
+      height: 32px;
+      padding: 4px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .xl-pop-list {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .xl-pop-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      margin: 0;
+    }
+    .xl-pop-opt:hover {
+      background: #f1f5f9;
+    }
+    .xl-pop-opt input {
+      margin: 0;
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+    .xl-pop-opt span.lbl {
+      flex: 1 1 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .xl-pop-opt span.cnt {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 700;
+    }
+    .xl-pop-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .xl-pop-actions button {
+      flex: 1 1 0;
+      height: 32px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+    .xl-active-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px;
+    }
+    .xl-active-bar[hidden] {
+      display: none !important;
+    }
+    .xl-active-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .xl-active-chip button {
+      border: 0;
+      background: transparent;
+      color: #1d4ed8;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+      height: auto;
+    }
+    .xl-clear-all-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #991b1b;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .xl-export-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid #15803d;
+      background: #15803d;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .xl-export-btn:hover {
+      background: #166534;
+      border-color: #166534;
+    }
+    .xl-export-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .xl-export-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   </style>
 </head>
 <body>
@@ -1354,23 +1664,30 @@
               </select>
             </div>
             <button type="button" id="wifi-hist-refresh">Actualizar</button>
+            <button type="button" id="wifi-hist-export-xlsx" class="xl-export-btn" title="Exportar tabla Wi-Fi (con filtros activos) a Excel .xlsx">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+              <span>Exportar Excel</span>
+            </button>
           </div>
+          <div id="wifi-xl-active" class="xl-active-bar" hidden></div>
           <div class="tc-table-scroll">
             <table class="tc-data-table" id="wifi-hist-table">
               <thead>
                 <tr>
-                  <th>Orden / PDF</th>
-                  <th>Banco</th>
-                  <th>SN</th>
-                  <th>Modelo</th>
-                  <th>5 GHz (SSID / Mbps)</th>
-                  <th>2.4 GHz (SSID / Mbps)</th>
-                  <th>Resultado</th>
-                  <th>Inicio</th>
+                  <th data-xl-col="run_id">Orden / PDF</th>
+                  <th data-xl-col="bench_label">Banco</th>
+                  <th data-xl-col="serial">SN</th>
+                  <th data-xl-col="model">Modelo</th>
+                  <th data-xl-col="ssid_50" style="min-width:190px;">SSID 5.0 GHz</th>
+                  <th data-xl-col="mbps_50" style="min-width:125px;">5.0 GHz Mbps</th>
+                  <th data-xl-col="ssid_24" style="min-width:190px;">SSID 2.4 GHz</th>
+                  <th data-xl-col="mbps_24" style="min-width:125px;">2.4 GHz Mbps</th>
+                  <th data-xl-col="wifi_verdict">Resultado</th>
+                  <th data-xl-col="started_at">Inicio</th>
                 </tr>
               </thead>
               <tbody id="wifi-hist-tbody">
-                <tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">Cargando historial Wi-Fi…</td></tr>
+                <tr><td colspan="10" style="text-align:center;color:#64748b;padding:20px;">Cargando historial Wi-Fi…</td></tr>
               </tbody>
             </table>
           </div>
@@ -1936,6 +2253,10 @@
             </select>
           </div>
           <button type="button" id="dash-refresh">Actualizar</button>
+          <button type="button" id="dash-export-xlsx" class="xl-export-btn" title="Descargar reporte del Dashboard (Resumen + Por Hora + Por Día) en Excel .xlsx">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+            <span>Exportar Excel</span>
+          </button>
           <div class="dash-quick-dates" id="dash-quick-dates" style="flex-basis:100%;"></div>
         </div>
 
@@ -1977,24 +2298,40 @@
           <div class="dash-chart-scroll">
             <div class="dash-bars" id="dash-hourly-bars"></div>
           </div>
+          <div id="dash-hourly-xl-active" class="xl-active-bar" hidden></div>
           <div class="dash-subtable-wrap tc-table-scroll">
             <table class="tc-data-table" id="dash-hourly-table">
               <thead>
                 <tr>
-                  <th>Hora</th>
-                  <th>Total</th>
-                  <th>PASS</th>
-                  <th>FAIL</th>
-                  <th>% PASS</th>
-                  <th>GPON</th>
-                  <th>DOCSIS</th>
-                  <th>Wi-Fi</th>
+                  <th data-xl-col="label">Hora</th>
+                  <th data-xl-col="total">Total</th>
+                  <th data-xl-col="pass">PASS</th>
+                  <th data-xl-col="fail">FAIL</th>
+                  <th data-xl-col="pct">% PASS</th>
+                  <th data-xl-col="gpon">GPON</th>
+                  <th data-xl-col="docsis">DOCSIS</th>
+                  <th data-xl-col="wifi">Wi-Fi</th>
                 </tr>
               </thead>
               <tbody id="dash-hourly-tbody">
                 <tr><td colspan="8" style="text-align:center;color:#64748b;padding:14px;">Sin datos para esta fecha.</td></tr>
               </tbody>
             </table>
+          </div>
+          <div class="dash-table-footer" id="dash-hourly-footer">
+            <span id="dash-hourly-meta" class="note" style="margin:0;">0 horas</span>
+            <div class="dash-pager-controls">
+              <label>Por pág.
+                <select id="dash-hourly-size">
+                  <option value="5">5</option>
+                  <option value="10" selected>10</option>
+                  <option value="24">24</option>
+                </select>
+              </label>
+              <button type="button" id="dash-hourly-prev" class="secondary">Anterior</button>
+              <span id="dash-hourly-page" class="note" style="margin:0;">1 / 1</span>
+              <button type="button" id="dash-hourly-next" class="secondary">Siguiente</button>
+            </div>
           </div>
         </div>
 
@@ -2013,24 +2350,41 @@
           <div class="dash-chart-scroll">
             <div class="dash-bars" id="dash-daily-bars"></div>
           </div>
+          <div id="dash-daily-xl-active" class="xl-active-bar" hidden></div>
           <div class="dash-subtable-wrap tc-table-scroll">
             <table class="tc-data-table" id="dash-daily-table">
               <thead>
                 <tr>
-                  <th>Fecha</th>
-                  <th>Total</th>
-                  <th>PASS</th>
-                  <th>FAIL</th>
-                  <th>% PASS</th>
-                  <th>GPON</th>
-                  <th>DOCSIS</th>
-                  <th>Wi-Fi</th>
+                  <th data-xl-col="date">Fecha</th>
+                  <th data-xl-col="total">Total</th>
+                  <th data-xl-col="pass">PASS</th>
+                  <th data-xl-col="fail">FAIL</th>
+                  <th data-xl-col="pct">% PASS</th>
+                  <th data-xl-col="gpon">GPON</th>
+                  <th data-xl-col="docsis">DOCSIS</th>
+                  <th data-xl-col="wifi">Wi-Fi</th>
                 </tr>
               </thead>
               <tbody id="dash-daily-tbody">
                 <tr><td colspan="8" style="text-align:center;color:#64748b;padding:14px;">Sin datos en el rango seleccionado.</td></tr>
               </tbody>
             </table>
+          </div>
+          <div class="dash-table-footer" id="dash-daily-footer">
+            <span id="dash-daily-meta" class="note" style="margin:0;">0 días</span>
+            <div class="dash-pager-controls">
+              <label>Por pág.
+                <select id="dash-daily-size">
+                  <option value="5">5</option>
+                  <option value="10" selected>10</option>
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                </select>
+              </label>
+              <button type="button" id="dash-daily-prev" class="secondary">Anterior</button>
+              <span id="dash-daily-page" class="note" style="margin:0;">1 / 1</span>
+              <button type="button" id="dash-daily-next" class="secondary">Siguiente</button>
+            </div>
           </div>
         </div>
       </div>
@@ -8265,6 +8619,734 @@
           if (labelSpan) labelSpan.textContent = prevTxt;
         }
       });
+    })();
+
+    /* tc-wifi-dash-excel-js-v18 */
+    (function initWifiDashExcelFiltersV18() {
+      const esc = (v) => String(v == null ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+      function toast(msg, kind) {
+        if (typeof window.__tcShowToast === "function") {
+          window.__tcShowToast(msg, kind || "ok");
+        }
+      }
+
+      // Reusable Excel-style AutoFilter Popover Engine
+      let popEl = document.getElementById("tc-xl-popover");
+      if (!popEl) {
+        popEl = document.createElement("div");
+        popEl.id = "tc-xl-popover";
+        popEl.className = "xl-popover";
+        popEl.hidden = true;
+        document.body.appendChild(popEl);
+      }
+
+      let activePopCleanup = null;
+      function closePopover() {
+        popEl.hidden = true;
+        popEl.innerHTML = "";
+        if (activePopCleanup) {
+          activePopCleanup();
+          activePopCleanup = null;
+        }
+      }
+
+      document.addEventListener("click", (ev) => {
+        if (popEl.hidden) return;
+        if (popEl.contains(ev.target)) return;
+        if (ev.target && ev.target.closest && ev.target.closest(".xl-filter-btn")) return;
+        closePopover();
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && !popEl.hidden) closePopover();
+      });
+
+      function createExcelFilterController(cfg) {
+        // cfg: { tableId, activeBarId, getBaseRows, getColValue, getSortKey, onChange }
+        const state = {
+          filters: {}, // col -> Set<string>
+          sortCol: "",
+          sortDir: "asc",
+          colLabels: {},
+        };
+        const table = document.getElementById(cfg.tableId);
+        if (!table) return null;
+
+        // Wire filter buttons inside each <th data-xl-col="...">
+        table.querySelectorAll("thead th[data-xl-col]").forEach((th) => {
+          const col = th.getAttribute("data-xl-col");
+          const label = th.textContent.trim();
+          state.colLabels[col] = label;
+          if (th.querySelector(".xl-filter-btn")) return;
+          th.innerHTML = '<span class="xl-th-inner"><span>' + esc(label) + '</span>'
+            + '<button type="button" class="xl-filter-btn" data-xl-open="' + esc(col) + '" title="Filtrar u ordenar por ' + esc(label) + '">▾</button></span>';
+        });
+
+        function refreshHeaderButtons() {
+          table.querySelectorAll("thead .xl-filter-btn").forEach((btn) => {
+            const col = btn.getAttribute("data-xl-open");
+            const hasFilter = Boolean(state.filters[col] && state.filters[col].size > 0);
+            const hasSort = state.sortCol === col;
+            btn.classList.toggle("active", hasFilter || hasSort);
+            btn.textContent = hasSort ? (state.sortDir === "asc" ? "▲" : "▼") : "▾";
+          });
+
+          const bar = document.getElementById(cfg.activeBarId);
+          if (!bar) return;
+          const chips = [];
+          Object.keys(state.filters).forEach((col) => {
+            const set = state.filters[col];
+            if (!set || !set.size) return;
+            const vals = Array.from(set);
+            const preview = vals.length <= 2 ? vals.join(", ") : (vals.slice(0, 2).join(", ") + " +" + (vals.length - 2));
+            chips.push('<span class="xl-active-chip">' + esc(state.colLabels[col] || col) + ': ' + esc(preview)
+              + '<button type="button" data-xl-rm="' + esc(col) + '" title="Quitar filtro">×</button></span>');
+          });
+          if (state.sortCol) {
+            chips.push('<span class="xl-active-chip">Orden: ' + esc(state.colLabels[state.sortCol] || state.sortCol)
+              + ' (' + (state.sortDir === "asc" ? "A→Z" : "Z→A") + ')'
+              + '<button type="button" data-xl-rm-sort="1" title="Quitar orden">×</button></span>');
+          }
+          if (!chips.length) {
+            bar.hidden = true;
+            bar.innerHTML = "";
+          } else {
+            bar.hidden = false;
+            bar.innerHTML = chips.join("") + '<button type="button" class="xl-clear-all-btn" data-xl-clear-all="1">Limpiar filtros</button>';
+            bar.querySelectorAll("[data-xl-rm]").forEach((b) => {
+              b.addEventListener("click", () => {
+                delete state.filters[b.getAttribute("data-xl-rm")];
+                refreshHeaderButtons();
+                cfg.onChange();
+              });
+            });
+            const rmSort = bar.querySelector("[data-xl-rm-sort]");
+            if (rmSort) rmSort.addEventListener("click", () => { state.sortCol = ""; refreshHeaderButtons(); cfg.onChange(); });
+            const clearAll = bar.querySelector("[data-xl-clear-all]");
+            if (clearAll) clearAll.addEventListener("click", () => { state.filters = {}; state.sortCol = ""; refreshHeaderButtons(); cfg.onChange(); });
+          }
+        }
+
+        function openColumnPopover(col, anchorBtn) {
+          const baseRows = cfg.getBaseRows();
+          // Compute counts using rows filtered by OTHER columns (true Excel AutoFilter cascade!)
+          const counts = new Map();
+          baseRows.forEach((row) => {
+            for (const otherCol of Object.keys(state.filters)) {
+              if (otherCol === col) continue;
+              const set = state.filters[otherCol];
+              if (set && set.size && !set.has(cfg.getColValue(row, otherCol))) return;
+            }
+            const v = cfg.getColValue(row, col);
+            counts.set(v, (counts.get(v) || 0) + 1);
+          });
+
+          const uniqueVals = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, "es", { numeric: true, sensitivity: "base" }));
+          const currentSet = state.filters[col] ? new Set(state.filters[col]) : null;
+          const selected = new Set(currentSet ? Array.from(currentSet).filter((v) => counts.has(v)) : uniqueVals);
+
+          popEl.innerHTML =
+            '<div class="xl-pop-title"><span>' + esc(state.colLabels[col] || col) + '</span><span>' + uniqueVals.length + ' valores</span></div>'
+            + '<div class="xl-sort-row">'
+            + '<button type="button" class="xl-sort-btn' + (state.sortCol === col && state.sortDir === "asc" ? " active" : "") + '" data-xl-sort="asc">A → Z / Menor</button>'
+            + '<button type="button" class="xl-sort-btn' + (state.sortCol === col && state.sortDir === "desc" ? " active" : "") + '" data-xl-sort="desc">Z → A / Mayor</button>'
+            + '</div>'
+            + '<input type="text" class="xl-pop-search" placeholder="Buscar valor en columna…">'
+            + '<div class="xl-pop-list"></div>'
+            + '<div class="xl-pop-actions">'
+            + '<button type="button" class="secondary" data-xl-clear="1">Limpiar</button>'
+            + '<button type="button" data-xl-apply="1">Aplicar</button>'
+            + '</div>';
+
+          const listHost = popEl.querySelector(".xl-pop-list");
+          const searchEl = popEl.querySelector(".xl-pop-search");
+
+          function paintOptions() {
+            const q = (searchEl.value || "").trim().toLowerCase();
+            const visible = q ? uniqueVals.filter((v) => v.toLowerCase().includes(q)) : uniqueVals;
+            const allChecked = visible.length > 0 && visible.every((v) => selected.has(v));
+            let html = '<label class="xl-pop-opt" style="border-bottom:1px solid #eef2f6;font-weight:700;">'
+              + '<input type="checkbox" data-xl-all="1"' + (allChecked ? " checked" : "") + '>'
+              + '<span class="lbl">(Seleccionar todo)</span><span class="cnt">' + visible.length + '</span></label>';
+            visible.slice(0, 250).forEach((v, idx) => {
+              html += '<label class="xl-pop-opt">'
+                + '<input type="checkbox" data-xl-idx="' + idx + '"' + (selected.has(v) ? " checked" : "") + '>'
+                + '<span class="lbl" title="' + esc(v) + '">' + esc(v) + '</span>'
+                + '<span class="cnt">' + counts.get(v) + '</span></label>';
+            });
+            if (visible.length > 250) {
+              html += '<div style="font-size:11px;color:#64748b;padding:4px 6px;">Usa el buscador para ver más valores (' + visible.length + ' total)…</div>';
+            }
+            listHost.innerHTML = html;
+
+            const allCb = listHost.querySelector("[data-xl-all]");
+            if (allCb) {
+              allCb.addEventListener("change", () => {
+                visible.forEach((v) => { if (allCb.checked) selected.add(v); else selected.delete(v); });
+                paintOptions();
+              });
+            }
+            listHost.querySelectorAll("[data-xl-idx]").forEach((cb) => {
+              cb.addEventListener("change", () => {
+                const v = visible[parseInt(cb.getAttribute("data-xl-idx"), 10)];
+                if (cb.checked) selected.add(v); else selected.delete(v);
+              });
+            });
+          }
+
+          paintOptions();
+          searchEl.addEventListener("input", paintOptions);
+
+          popEl.querySelectorAll("[data-xl-sort]").forEach((b) => {
+            b.addEventListener("click", () => {
+              state.sortCol = col;
+              state.sortDir = b.getAttribute("data-xl-sort");
+              refreshHeaderButtons();
+              cfg.onChange();
+              closePopover();
+            });
+          });
+          popEl.querySelector("[data-xl-clear]").addEventListener("click", () => {
+            delete state.filters[col];
+            if (state.sortCol === col) state.sortCol = "";
+            refreshHeaderButtons();
+            cfg.onChange();
+            closePopover();
+          });
+          popEl.querySelector("[data-xl-apply]").addEventListener("click", () => {
+            if (selected.size === 0 || selected.size >= uniqueVals.length) {
+              delete state.filters[col];
+            } else {
+              state.filters[col] = new Set(selected);
+            }
+            refreshHeaderButtons();
+            cfg.onChange();
+            closePopover();
+          });
+
+          // Position popover safely inside viewport
+          popEl.hidden = false;
+          const rect = anchorBtn.getBoundingClientRect();
+          const popW = 264;
+          let left = rect.left;
+          if (left + popW > window.innerWidth - 12) left = Math.max(12, window.innerWidth - popW - 12);
+          let top = rect.bottom + 6;
+          if (top + 330 > window.innerHeight) top = Math.max(12, rect.top - 330);
+          popEl.style.left = left + "px";
+          popEl.style.top = top + "px";
+          searchEl.focus();
+        }
+
+        table.querySelectorAll("thead .xl-filter-btn").forEach((btn) => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const col = btn.getAttribute("data-xl-open");
+            openColumnPopover(col, btn);
+          });
+        });
+
+        return {
+          apply(rows) {
+            let out = rows.filter((row) => {
+              for (const col of Object.keys(state.filters)) {
+                const set = state.filters[col];
+                if (set && set.size && !set.has(cfg.getColValue(row, col))) return false;
+              }
+              return true;
+            });
+            if (state.sortCol) {
+              const dir = state.sortDir === "desc" ? -1 : 1;
+              out = out.slice().sort((a, b) => {
+                const ka = cfg.getSortKey(a, state.sortCol);
+                const kb = cfg.getSortKey(b, state.sortCol);
+                if (typeof ka === "number" && typeof kb === "number") return (ka - kb) * dir;
+                return String(ka).localeCompare(String(kb), "es", { numeric: true, sensitivity: "base" }) * dir;
+              });
+            }
+            return out;
+          },
+          exportFilters() {
+            const obj = {};
+            Object.keys(state.filters).forEach((k) => {
+              if (state.filters[k] && state.filters[k].size) obj[k] = Array.from(state.filters[k]);
+            });
+            return { col_filters: obj, sort_col: state.sortCol, sort_dir: state.sortDir };
+          },
+          reset() {
+            state.filters = {};
+            state.sortCol = "";
+            refreshHeaderButtons();
+          },
+        };
+      }
+
+      // ------------------------------------------------------------------
+      // 1) Enhanced Wi-Fi History (dedicated SSID 5.0 & 2.4 + Excel Filter + XLSX Export)
+      // ------------------------------------------------------------------
+      let wifiItemsV18 = [];
+      let wifiPageV18 = 1;
+
+      function wifiColVal(item, col) {
+        if (col === "run_id") return String(item.run_id || "—");
+        if (col === "bench_label") return String(item.bench_label || "—");
+        if (col === "serial") return String(item.serial || "—");
+        if (col === "model") return (item.model || "—") + (item.technology ? (" (" + item.technology + ")") : "");
+        if (col === "ssid_50") return String(item.ssid_50 || "—");
+        if (col === "mbps_50") return item.mbps_50 != null ? (item.mbps_50 + " Mbps") : "Sin dato";
+        if (col === "ssid_24") return String(item.ssid_24 || "—");
+        if (col === "mbps_24") return item.mbps_24 != null ? (item.mbps_24 + " Mbps") : "Sin dato";
+        if (col === "wifi_verdict") return String(item.wifi_verdict || "—").toUpperCase();
+        if (col === "started_at") return String(item.started_at || "—");
+        return "";
+      }
+
+      function wifiBaseFiltered() {
+        const q = String((document.getElementById("wifi-hist-search") || {}).value || "").trim().toLowerCase();
+        const vf = String((document.getElementById("wifi-hist-verdict") || {}).value || "ALL").toUpperCase();
+        return wifiItemsV18.filter((item) => {
+          if (vf !== "ALL" && String(item.wifi_verdict || "").toUpperCase() !== vf) return false;
+          if (!q) return true;
+          const hay = [
+            item.run_id, item.serial, item.search, item.model, item.brand,
+            item.ssid_50, item.ssid_24, item.bench_label,
+          ].join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      const wifiXl = createExcelFilterController({
+        tableId: "wifi-hist-table",
+        activeBarId: "wifi-xl-active",
+        getBaseRows: wifiBaseFiltered,
+        getColValue: wifiColVal,
+        getSortKey: (item, col) => {
+          if (col === "mbps_50") return item.mbps_50 != null ? Number(item.mbps_50) : -1;
+          if (col === "mbps_24") return item.mbps_24 != null ? Number(item.mbps_24) : -1;
+          if (col === "started_at") return String(item.sort_key || item.started_local_iso || "");
+          return wifiColVal(item, col);
+        },
+        onChange: () => { wifiPageV18 = 1; renderWifiV18(); },
+      });
+
+      function verdictPillV18(v) {
+        const up = String(v || "").toUpperCase();
+        if (up === "PASS") return '<span class="tc-mini-pill pass">PASS</span>';
+        if (up === "FAIL") return '<span class="tc-mini-pill fail">FAIL</span>';
+        if (up === "SKIPPED") return '<span class="tc-mini-pill warn">OMITIDO</span>';
+        return '<span class="tc-mini-pill">' + esc(up || "—") + '</span>';
+      }
+
+      function renderWifiV18() {
+        const tbody = document.getElementById("wifi-hist-tbody");
+        const metaEl = document.getElementById("wifi-hist-meta");
+        const pageEl = document.getElementById("wifi-hist-page");
+        const prevBtn = document.getElementById("wifi-hist-prev");
+        const nextBtn = document.getElementById("wifi-hist-next");
+        if (!tbody) return;
+
+        const base = wifiBaseFiltered();
+        const filtered = wifiXl ? wifiXl.apply(base) : base;
+        const pageSize = parseInt((document.getElementById("wifi-hist-size") || {}).value || "20", 10) || 20;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (wifiPageV18 > totalPages) wifiPageV18 = totalPages;
+        if (wifiPageV18 < 1) wifiPageV18 = 1;
+        const start = (wifiPageV18 - 1) * pageSize;
+        const slice = filtered.slice(start, start + pageSize);
+
+        if (!slice.length) {
+          tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#64748b;padding:20px;">No hay registros Wi-Fi que coincidan con los filtros.</td></tr>';
+        } else {
+          tbody.innerHTML = slice.map((item) => {
+            const mq = item.archived && item.measurement ? ("?m=" + encodeURIComponent(item.measurement)) : "";
+            const certUrl = "/cert/" + encodeURIComponent(item.run_id) + mq;
+            const pdfUrl = "/pdf/" + encodeURIComponent(item.run_id) + mq;
+            const techTag = item.technology
+              ? (' <span class="tc-mini-pill ' + (item.technology === "GPON" ? "gpon" : (item.technology === "DOCSIS" ? "docsis" : "")) + '">' + esc(item.technology) + '</span>')
+              : "";
+            const ssid50Html = item.ssid_50
+              ? ('<span class="wifi-ssid-box band50" title="' + esc(item.ssid_50) + '">' + esc(item.ssid_50) + '</span>')
+              : '<span class="wifi-ssid-empty">—</span>';
+            const mbps50Html = '<span class="wifi-speed-cell">'
+              + (item.mbps_50 != null ? ('<strong>' + esc(item.mbps_50) + ' Mbps</strong>') : '<span class="wifi-ssid-empty">Sin dato</span>')
+              + (item.verdict_50 ? verdictPillV18(item.verdict_50) : "")
+              + '</span>';
+            const ssid24Html = item.ssid_24
+              ? ('<span class="wifi-ssid-box band24" title="' + esc(item.ssid_24) + '">' + esc(item.ssid_24) + '</span>')
+              : '<span class="wifi-ssid-empty">—</span>';
+            const mbps24Html = '<span class="wifi-speed-cell">'
+              + (item.mbps_24 != null ? ('<strong>' + esc(item.mbps_24) + ' Mbps</strong>') : '<span class="wifi-ssid-empty">Sin dato</span>')
+              + (item.verdict_24 ? verdictPillV18(item.verdict_24) : "")
+              + '</span>';
+            return '<tr>'
+              + '<td style="white-space:nowrap;">'
+              + '<a href="' + certUrl + '" target="_blank" rel="noopener" style="font-weight:800;color:#1d4ed8;text-decoration:none;">' + esc(item.run_id) + '</a>'
+              + ' · <a href="' + pdfUrl + '" target="_blank" rel="noopener" style="font-size:12px;color:#475569;">PDF</a>'
+              + (item.archived ? ' <span class="tc-mini-pill">Reintento</span>' : "")
+              + '</td>'
+              + '<td style="white-space:nowrap;">' + esc(item.bench_label || "—") + '</td>'
+              + '<td style="font-family:monospace;font-size:12px;white-space:nowrap;">' + esc(item.serial || "—") + '</td>'
+              + '<td style="white-space:nowrap;">' + esc(item.model || "—") + techTag + '</td>'
+              + '<td>' + ssid50Html + '</td>'
+              + '<td>' + mbps50Html + '</td>'
+              + '<td>' + ssid24Html + '</td>'
+              + '<td>' + mbps24Html + '</td>'
+              + '<td>' + verdictPillV18(item.wifi_verdict)
+              + (item.reason ? '<div style="font-size:11px;color:#64748b;margin-top:2px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(item.reason) + '">' + esc(item.reason) + '</div>' : "")
+              + '</td>'
+              + '<td style="white-space:nowrap;font-size:12px;color:#475569;">' + esc(item.started_at || "—") + '</td>'
+              + '</tr>';
+          }).join("");
+        }
+
+        if (metaEl) {
+          const shownFrom = filtered.length ? (start + 1) : 0;
+          const shownTo = Math.min(filtered.length, start + slice.length);
+          metaEl.textContent = "Mostrando " + shownFrom + "–" + shownTo + " de " + filtered.length + " pruebas Wi-Fi";
+        }
+        if (pageEl) pageEl.textContent = "Página " + wifiPageV18 + " / " + totalPages;
+        if (prevBtn) prevBtn.disabled = wifiPageV18 <= 1;
+        if (nextBtn) nextBtn.disabled = wifiPageV18 >= totalPages;
+      }
+
+      async function loadWifiV18(forceRefresh) {
+        const refreshBtn = document.getElementById("wifi-hist-refresh");
+        if (refreshBtn) refreshBtn.disabled = true;
+        try {
+          const res = await fetch("/api/wifi/history" + (forceRefresh ? "?refresh=1" : ""), { cache: "no-store" });
+          const data = await res.json();
+          if (!data || !data.ok) throw new Error("Error cargando historial Wi-Fi");
+          wifiItemsV18 = Array.isArray(data.items) ? data.items : [];
+          const s = data.summary || {};
+          const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+          const total = Number(s.total || wifiItemsV18.length);
+          const passN = Number(s.pass || 0);
+          const failN = Number(s.fail || 0);
+          const skipN = Number(s.skipped || 0);
+          const rate = total ? Math.round((passN * 1000) / total) / 10 : 0;
+          setTxt("wifi-history-badge", String(total));
+          setTxt("wh-kpi-total", String(total));
+          setTxt("wh-kpi-pass", String(passN));
+          setTxt("wh-kpi-rate", rate + "% aprobadas");
+          setTxt("wh-kpi-fail", String(failN + skipN));
+          setTxt("wh-kpi-skip", failN + " FAIL · " + skipN + " omitidas");
+          setTxt("wh-kpi-avg50", s.avg_50 != null ? (s.avg_50 + " Mbps") : "—");
+          setTxt("wh-kpi-avg24", s.avg_24 != null ? (s.avg_24 + " Mbps") : "—");
+          renderWifiV18();
+        } catch (_err) {
+          const tbody = document.getElementById("wifi-hist-tbody");
+          if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#b91c1c;padding:18px;">No se pudo cargar el historial Wi-Fi.</td></tr>';
+        } finally {
+          if (refreshBtn) refreshBtn.disabled = false;
+        }
+      }
+
+      // Override v16 loader & re-bind Wi-Fi History controls cleanly
+      window.__tcLoadWifiHistory = loadWifiV18;
+      function rebind(id, evName, fn) {
+        const el = document.getElementById(id);
+        if (!el) return null;
+        const clone = el.cloneNode(true);
+        el.parentNode.replaceChild(clone, el);
+        clone.addEventListener(evName, fn);
+        return clone;
+      }
+      rebind("wifi-hist-search", "input", () => { wifiPageV18 = 1; renderWifiV18(); });
+      rebind("wifi-hist-verdict", "change", () => { wifiPageV18 = 1; renderWifiV18(); });
+      rebind("wifi-hist-size", "change", () => { wifiPageV18 = 1; renderWifiV18(); });
+      rebind("wifi-hist-refresh", "click", () => loadWifiV18(true));
+      rebind("wifi-hist-prev", "click", () => { if (wifiPageV18 > 1) { wifiPageV18 -= 1; renderWifiV18(); } });
+      rebind("wifi-hist-next", "click", () => { wifiPageV18 += 1; renderWifiV18(); });
+
+      // Ensure clicking Historial Wi-Fi sub-tab invokes v18 loader
+      document.querySelectorAll('#wifi-subtabs [data-wifi-subtab="history"]').forEach((btn) => {
+        btn.addEventListener("click", () => loadWifiV18(false));
+      });
+
+      // Wi-Fi History Excel Export button (respects search + verdict + Excel column filters!)
+      const wifiExportBtn = document.getElementById("wifi-hist-export-xlsx");
+      if (wifiExportBtn) {
+        wifiExportBtn.addEventListener("click", async () => {
+          const span = wifiExportBtn.querySelector("span");
+          const prev = span ? span.textContent : "Exportar Excel";
+          wifiExportBtn.disabled = true;
+          if (span) span.textContent = "Generando…";
+          try {
+            const xl = wifiXl ? wifiXl.exportFilters() : { col_filters: {}, sort_col: "", sort_dir: "asc" };
+            const payload = {
+              token: typeof token !== "undefined" ? token : "",
+              q: String((document.getElementById("wifi-hist-search") || {}).value || "").trim(),
+              verdict: String((document.getElementById("wifi-hist-verdict") || {}).value || "ALL").toUpperCase(),
+              col_filters: xl.col_filters,
+              sort_col: xl.sort_col,
+              sort_dir: xl.sort_dir,
+            };
+            const res = await fetch("/api/wifi/export-excel", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const cnt = res.headers.get("X-ETL-Row-Count") || "0";
+            const cd = res.headers.get("Content-Disposition") || "";
+            const m = /filename="([^"]+)"/.exec(cd);
+            const fname = m ? m[1] : "TC-LAB-WiFi.xlsx";
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = fname;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            toast("Excel Wi-Fi descargado (" + cnt + " registros).", "ok");
+          } catch (_e) {
+            toast("No se pudo generar el Excel de Historial Wi-Fi.", "err");
+          } finally {
+            wifiExportBtn.disabled = false;
+            if (span) span.textContent = prev;
+          }
+        });
+      }
+
+      // ------------------------------------------------------------------
+      // 2) Enhanced Dashboard Tables (Pagination + Excel Column Filters + XLSX Export)
+      // ------------------------------------------------------------------
+      let dashHourlyRows = [];
+      let dashDailyRows = [];
+      let dashSelectedDate = "";
+      let dashHourlyPage = 1;
+      let dashDailyPage = 1;
+
+      function dashRowWithPct(item, isHourly) {
+        const total = Number(item.total || 0);
+        const pass = Number(item.pass || 0);
+        const fail = Number(item.fail || 0);
+        const pct = total ? (Math.round((pass * 1000) / total) / 10) : 0;
+        const hr = isHourly ? String(item.hour).padStart(2, "0") : "";
+        return {
+          ...item,
+          total,
+          pass,
+          fail,
+          pct,
+          gpon: Number(item.gpon || 0),
+          docsis: Number(item.docsis || 0),
+          wifi: Number(item.wifi || 0),
+          label: isHourly ? (hr + ":00 – " + hr + ":59") : String(item.date || ""),
+        };
+      }
+
+      function dashColVal(row, col) {
+        if (col === "pct") return row.pct + "%";
+        return String(row[col] != null ? row[col] : "0");
+      }
+      function dashSortKey(row, col) {
+        if (["total", "pass", "fail", "pct", "gpon", "docsis", "wifi"].includes(col)) return Number(row[col] || 0);
+        if (col === "label" && row.hour != null) return Number(row.hour);
+        return String(row[col] || "");
+      }
+
+      const hourlyXl = createExcelFilterController({
+        tableId: "dash-hourly-table",
+        activeBarId: "dash-hourly-xl-active",
+        getBaseRows: () => dashHourlyRows,
+        getColValue: dashColVal,
+        getSortKey: dashSortKey,
+        onChange: () => { dashHourlyPage = 1; renderDashHourlyPage(); },
+      });
+
+      const dailyXl = createExcelFilterController({
+        tableId: "dash-daily-table",
+        activeBarId: "dash-daily-xl-active",
+        getBaseRows: () => dashDailyRows,
+        getColValue: dashColVal,
+        getSortKey: dashSortKey,
+        onChange: () => { dashDailyPage = 1; renderDashDailyPage(); },
+      });
+
+      function renderDashTablePage(opts) {
+        const tbody = document.getElementById(opts.tbodyId);
+        const metaEl = document.getElementById(opts.metaId);
+        const pageEl = document.getElementById(opts.pageId);
+        const prevBtn = document.getElementById(opts.prevId);
+        const nextBtn = document.getElementById(opts.nextId);
+        const sizeEl = document.getElementById(opts.sizeId);
+        if (!tbody) return;
+
+        const filtered = opts.xl ? opts.xl.apply(opts.rows) : opts.rows;
+        const pageSize = parseInt((sizeEl && sizeEl.value) || "10", 10) || 10;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        let page = opts.getPage();
+        if (page > totalPages) page = totalPages;
+        if (page < 1) page = 1;
+        opts.setPage(page);
+        const start = (page - 1) * pageSize;
+        const slice = filtered.slice(start, start + pageSize);
+
+        if (!slice.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:16px;">' + esc(opts.emptyMsg) + '</td></tr>';
+        } else {
+          tbody.innerHTML = slice.map((item) => {
+            const pctCls = item.pct >= 85 ? "pass" : (item.pct >= 60 ? "warn" : "fail");
+            const clickable = Boolean(opts.onDateClick && item.date);
+            const selected = clickable && dashSelectedDate === item.date;
+            return '<tr class="' + (clickable ? "dash-row-click" : "") + (selected ? " dash-row-selected" : "") + '"'
+              + (clickable ? (' data-dash-v18-day="' + esc(item.date) + '"') : "") + '>'
+              + '<td style="font-weight:700;white-space:nowrap;">' + esc(opts.isHourly ? item.label : item.date) + '</td>'
+              + '<td style="font-weight:800;">' + item.total + '</td>'
+              + '<td style="color:#15803d;font-weight:700;">' + item.pass + '</td>'
+              + '<td style="color:#b91c1c;font-weight:700;">' + item.fail + '</td>'
+              + '<td><span class="tc-mini-pill ' + pctCls + '">' + item.pct + '%</span></td>'
+              + '<td>' + item.gpon + '</td>'
+              + '<td>' + item.docsis + '</td>'
+              + '<td>' + item.wifi + '</td>'
+              + '</tr>';
+          }).join("");
+
+          if (opts.onDateClick) {
+            tbody.querySelectorAll("[data-dash-v18-day]").forEach((tr) => {
+              tr.addEventListener("click", () => opts.onDateClick(tr.getAttribute("data-dash-v18-day")));
+            });
+          }
+        }
+
+        if (metaEl) {
+          const from = filtered.length ? (start + 1) : 0;
+          const to = Math.min(filtered.length, start + slice.length);
+          metaEl.textContent = "Mostrando " + from + "–" + to + " de " + filtered.length + " " + opts.unitLabel;
+        }
+        if (pageEl) pageEl.textContent = page + " / " + totalPages;
+        if (prevBtn) prevBtn.disabled = page <= 1;
+        if (nextBtn) nextBtn.disabled = page >= totalPages;
+      }
+
+      function renderDashHourlyPage() {
+        renderDashTablePage({
+          tbodyId: "dash-hourly-tbody",
+          metaId: "dash-hourly-meta",
+          pageId: "dash-hourly-page",
+          prevId: "dash-hourly-prev",
+          nextId: "dash-hourly-next",
+          sizeId: "dash-hourly-size",
+          rows: dashHourlyRows,
+          xl: hourlyXl,
+          isHourly: true,
+          unitLabel: "horas activas",
+          emptyMsg: "No hubo pruebas registradas en esta fecha.",
+          getPage: () => dashHourlyPage,
+          setPage: (p) => { dashHourlyPage = p; },
+        });
+      }
+
+      function renderDashDailyPage() {
+        renderDashTablePage({
+          tbodyId: "dash-daily-tbody",
+          metaId: "dash-daily-meta",
+          pageId: "dash-daily-page",
+          prevId: "dash-daily-prev",
+          nextId: "dash-daily-next",
+          sizeId: "dash-daily-size",
+          rows: dashDailyRows,
+          xl: dailyXl,
+          isHourly: false,
+          unitLabel: "días con pruebas",
+          emptyMsg: "No hubo pruebas en el período seleccionado.",
+          getPage: () => dashDailyPage,
+          setPage: (p) => { dashDailyPage = p; },
+          onDateClick: (d) => {
+            const inp = document.getElementById("dash-date");
+            if (inp) {
+              inp.value = d;
+              inp.dispatchEvent(new Event("change"));
+            }
+          },
+        });
+      }
+
+      // Wire Dashboard pagination buttons
+      const hSize = document.getElementById("dash-hourly-size");
+      const hPrev = document.getElementById("dash-hourly-prev");
+      const hNext = document.getElementById("dash-hourly-next");
+      if (hSize) hSize.addEventListener("change", () => { dashHourlyPage = 1; renderDashHourlyPage(); });
+      if (hPrev) hPrev.addEventListener("click", () => { if (dashHourlyPage > 1) { dashHourlyPage -= 1; renderDashHourlyPage(); } });
+      if (hNext) hNext.addEventListener("click", () => { dashHourlyPage += 1; renderDashHourlyPage(); });
+
+      const dSize = document.getElementById("dash-daily-size");
+      const dPrev = document.getElementById("dash-daily-prev");
+      const dNext = document.getElementById("dash-daily-next");
+      if (dSize) dSize.addEventListener("change", () => { dashDailyPage = 1; renderDashDailyPage(); });
+      if (dPrev) dPrev.addEventListener("click", () => { if (dashDailyPage > 1) { dashDailyPage -= 1; renderDashDailyPage(); } });
+      if (dNext) dNext.addEventListener("click", () => { dashDailyPage += 1; renderDashDailyPage(); });
+
+      // Intercept /api/stats/summary responses rendered by v16 so our paginated + Excel-filtered tables always stay in sync
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function (input, init) {
+        const res = await origFetch(input, init);
+        try {
+          const url = typeof input === "string" ? input : (input && input.url) || "";
+          if (url.includes("/api/stats/summary") && res.ok) {
+            const clone = res.clone();
+            clone.json().then((data) => {
+              if (!data || !data.ok) return;
+              dashSelectedDate = data.selected_date || "";
+              dashHourlyRows = (data.hourly || []).filter((x) => Number(x.total || 0) > 0).map((x) => dashRowWithPct(x, true));
+              dashDailyRows = (data.daily || []).filter((x) => Number(x.total || 0) > 0).slice().reverse().map((x) => dashRowWithPct(x, false));
+              dashHourlyPage = 1;
+              dashDailyPage = 1;
+              setTimeout(() => {
+                renderDashHourlyPage();
+                renderDashDailyPage();
+              }, 0);
+            }).catch(() => {});
+          }
+        } catch (_e) {}
+        return res;
+      };
+
+      // Dashboard Excel Export button
+      const dashExportBtn = document.getElementById("dash-export-xlsx");
+      if (dashExportBtn) {
+        dashExportBtn.addEventListener("click", async () => {
+          const span = dashExportBtn.querySelector("span");
+          const prev = span ? span.textContent : "Exportar Excel";
+          dashExportBtn.disabled = true;
+          if (span) span.textContent = "Generando…";
+          try {
+            const qs = new URLSearchParams();
+            const d = (document.getElementById("dash-date") || {}).value || "";
+            const days = (document.getElementById("dash-days") || {}).value || "14";
+            const tech = (document.getElementById("dash-tech") || {}).value || "ALL";
+            if (d) qs.set("date", d);
+            qs.set("days", days);
+            qs.set("tech", tech);
+            const res = await origFetch("/api/stats/export-excel?" + qs.toString(), { cache: "no-store" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const cd = res.headers.get("Content-Disposition") || "";
+            const m = /filename="([^"]+)"/.exec(cd);
+            const fname = m ? m[1] : "TC-LAB-Dashboard.xlsx";
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = fname;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            toast("Excel del Dashboard descargado (" + fname + ").", "ok");
+          } catch (_e) {
+            toast("No se pudo generar el Excel del Dashboard.", "err");
+          } finally {
+            dashExportBtn.disabled = false;
+            if (span) span.textContent = prev;
+          }
+        });
+      }
     })();
   </script>
 </body>
