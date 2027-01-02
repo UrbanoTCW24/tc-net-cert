@@ -313,6 +313,13 @@
     .criterion-head h3 { color: #1e40af; }
     .criterion-head span { background: #e2e8f0; color: #0f172a; }
     .advanced { color: #475569; }
+
+    /* tc-sidebar-handles-v2 */
+    .side-brand-collapse { margin: 0 0 0 auto; padding: 0.3rem 0.5rem; border: 1px solid #334155; border-radius: 7px; background: rgba(255,255,255,0.08); color: #e2e8f0; font-size: 0.85rem; line-height: 1; cursor: pointer; }
+    .side-brand-collapse:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .sidebar-edge-tab { display: none; position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60; margin: 0; padding: 0.75rem 0.35rem; border: 1px solid #1e293b; border-left: 0; border-radius: 0 10px 10px 0; background: var(--navy); color: #fff; font-size: 0.9rem; line-height: 1; cursor: pointer; box-shadow: 2px 4px 14px rgba(15, 23, 42, 0.25); }
+    .sidebar-edge-tab:hover { background: var(--blue); }
+    body.sidebar-collapsed .sidebar-edge-tab { display: flex; align-items: center; justify-content: center; }
   </style>
 </head>
 <body>
@@ -323,6 +330,7 @@
         <strong>TECHCORP LAB</strong>
         <span>Consola local</span>
       </div>
+      <button type="button" id="sidebar-collapse-btn" class="side-brand-collapse" title="Contraer menú lateral" aria-label="Contraer menú lateral">◀</button>
     </div>
     <div class="device-card">
       <p class="label">Equipo en bancos (LAN certificación)</p>
@@ -342,6 +350,7 @@
     </nav>
     <div class="side-foot">{{ station_registry_label or station }} · {{ operator }} · {{ port_count }} puertos · {{ network_mode }} · {{ profile }}</div>
   </aside>
+  <button type="button" id="sidebar-edge-tab" class="sidebar-edge-tab" title="Extraer menú lateral" aria-label="Extraer menú lateral">❯</button>
   <div class="workspace">
     <header class="topbar">
       <div class="topbar-left">
@@ -2225,12 +2234,22 @@
     let postRunBlank = false;
     (function initCollapsibleSidebar() {
       const toggle = document.getElementById("sidebar-toggle");
+      const collapseBtn = document.getElementById("sidebar-collapse-btn");
+      const edgeTab = document.getElementById("sidebar-edge-tab");
       const key = "tc-sidebar-collapsed";
       function apply(collapsed) {
         document.body.classList.toggle("sidebar-collapsed", Boolean(collapsed));
         if (toggle) {
           toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-          toggle.title = collapsed ? "Mostrar menú lateral" : "Ocultar menú lateral";
+          toggle.title = collapsed ? "Extraer menú lateral" : "Contraer menú lateral";
+        }
+      }
+      function setCollapsed(next) {
+        apply(next);
+        try {
+          localStorage.setItem(key, next ? "1" : "0");
+        } catch (_err) {
+          /* ignore */
         }
       }
       try {
@@ -2239,15 +2258,13 @@
         apply(false);
       }
       if (toggle) {
-        toggle.addEventListener("click", () => {
-          const next = !document.body.classList.contains("sidebar-collapsed");
-          apply(next);
-          try {
-            localStorage.setItem(key, next ? "1" : "0");
-          } catch (_err) {
-            /* ignore */
-          }
-        });
+        toggle.addEventListener("click", () => setCollapsed(!document.body.classList.contains("sidebar-collapsed")));
+      }
+      if (collapseBtn) {
+        collapseBtn.addEventListener("click", () => setCollapsed(true));
+      }
+      if (edgeTab) {
+        edgeTab.addEventListener("click", () => setCollapsed(false));
       }
     })();
     let statusPollPaused = 0;
