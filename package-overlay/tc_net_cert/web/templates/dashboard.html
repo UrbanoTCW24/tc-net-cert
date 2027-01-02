@@ -206,6 +206,7 @@
     .bench-pick .note { color: #94a3b8; font-size: 0.68rem; display: block; margin-top: 0.1rem; word-break: break-all; }
     .portal-global-feedback { margin: 0.35rem 0 0.6rem; min-height: 1.2rem; }
     #bench-grid .mini-actions button[data-bench-cert] { background: #059669; flex: 1 1 8rem; }
+    #bench-grid .mini-actions button[data-bench-cert]:disabled { background: #64748b; }
     .bench-toolbar { margin: 0.5rem 0 0.2rem; flex-wrap: wrap; gap: 0.5rem; }
     #certify-benches-both { background: #059669; flex: 1 1 12rem; }
     #certify-benches-both:disabled { background: #64748b; }
@@ -2014,7 +2015,7 @@
         activatePortalModule(userPortalPin);
       }
       syncSidebarDevice();
-      applyTechnologyLock(Boolean(stop && stop.disabled));
+      applyTechnologyLock(Boolean(stop && !stop.disabled));
     }
 
     function alignBenchProfilesToPortalTab(module) {
