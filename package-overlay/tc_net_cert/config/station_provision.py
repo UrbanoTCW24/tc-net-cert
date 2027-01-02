@@ -127,8 +127,13 @@ def _register_rpc(
                         return str(row[0]), ""
                 except Exception as exc:
                     sqlstate = str(getattr(exc, "sqlstate", "") or "")
-                    missing = sqlstate == "42883" or "register_lab_station" in str(exc).lower()
-                    missing_table = sqlstate == "42P01" or "lab_stations" in str(exc).lower()
+                    err_lower = str(exc).lower()
+                    missing = sqlstate == "42883" or ("register_lab_station" in err_lower and "does not exist" in err_lower)
+                    missing_table = sqlstate == "42P01" or ("lab_stations" in err_lower and "does not exist" in err_lower)
+                    try:
+                        connection.rollback()
+                    except Exception:
+                        pass
                     if missing or missing_table:
                         return _register_fallback(cursor, connection, payload)
                     return "", str(exc)[:160]
