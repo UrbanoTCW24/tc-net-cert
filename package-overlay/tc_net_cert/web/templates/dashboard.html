@@ -488,6 +488,45 @@
     .scraper-src-badge { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 6px; background: #e2e8f0; color: #334155; font-size: 0.76em; font-weight: 600; }
     .scraper-src-plugin { background: #dbeafe; color: #1d4ed8; }
     .scraper-src-hq { background: #d1fae5; color: #047857; }
+
+    /* tc-uix-criteria-table-v13 */
+    #settings-pane-reference .ref-tech { display: none; }
+    .ref-filter-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.55rem; margin: 0.55rem 0 0.65rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 12px; background: #f8fafc; align-items: end; }
+    @media (max-width: 1100px) { .ref-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .ref-filter-bar { grid-template-columns: 1fr; } }
+    .ref-filter-bar label { display: block; margin: 0 0 0.22rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+    .ref-filter-bar select, .ref-filter-bar input { width: 100%; padding: 0.38rem 0.52rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; color: #0f172a; font-size: clamp(0.74rem, 0.78vw, 0.84rem); font-weight: 600; }
+    .ref-quick-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.55rem; }
+    .ref-section-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    button.ref-chip { width: auto; margin: 0; padding: 0.26rem 0.62rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: clamp(0.68rem, 0.72vw, 0.78rem); font-weight: 600; cursor: pointer; }
+    button.ref-chip:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    button.ref-chip.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+    .ref-bulk-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+    button.ref-bulk-btn { width: auto; margin: 0; padding: 0.26rem 0.58rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+    button.ref-bulk-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .ref-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #ffffff; }
+    table.ref-criteria-table { width: 100%; border-collapse: collapse; margin: 0; font-size: clamp(0.72rem, 0.77vw, 0.84rem); }
+    table.ref-criteria-table th { position: sticky; top: 0; z-index: 2; background: #f1f5f9; color: #334155; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.48rem 0.5rem; border: 0; border-bottom: 1px solid #cbd5e1; text-align: left; white-space: nowrap; }
+    table.ref-criteria-table td { border: 0; border-bottom: 1px solid #e2e8f0; padding: 0.4rem 0.5rem; vertical-align: middle; }
+    table.ref-criteria-table tbody tr:hover { background: #f8fafc; }
+    table.ref-criteria-table tbody tr.ref-row-optional { opacity: 0.72; }
+    table.ref-criteria-table tbody tr[hidden] { display: none; }
+    .ref-req-cell { text-align: center; width: 3.6rem; }
+    .ref-req-cell input[type="checkbox"] { width: 1rem; height: 1rem; accent-color: #059669; cursor: pointer; }
+    .ref-sec-badge { display: inline-block; padding: 0.12rem 0.45rem; border-radius: 6px; background: #e0f2fe; color: #0369a1; font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+    .ref-param-title { display: block; font-weight: 700; color: #0f172a; line-height: 1.2; }
+    .ref-param-path { display: block; font-family: ui-monospace, "Consolas", monospace; font-size: 0.72em; color: #64748b; margin-top: 0.1rem; }
+    table.ref-criteria-table select { width: 100%; min-width: 10.5rem; padding: 0.28rem 0.4rem; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; color: #0f172a; font-size: inherit; }
+    .ref-val-group { display: flex; align-items: center; gap: 0.35rem; min-width: 11.5rem; }
+    .ref-val-group .rule-bounds { display: flex; align-items: center; gap: 0.3rem; margin: 0; width: 100%; }
+    .ref-val-group .rule-bounds[hidden], .ref-val-group .rule-text[hidden] { display: none !important; }
+    .ref-val-group input[type="number"] { width: 5.2rem; padding: 0.26rem 0.38rem; border: 1px solid #cbd5e1; border-radius: 7px; font-size: inherit; }
+    .ref-val-group .rule-text { display: block; margin: 0; width: 100%; }
+    .ref-val-group .rule-text input[type="text"] { width: 100%; min-width: 8.5rem; padding: 0.26rem 0.4rem; border: 1px solid #cbd5e1; border-radius: 7px; font-size: inherit; }
+    .ref-val-dash { color: #94a3b8; font-size: 0.8rem; }
+    .ref-unit-cell { white-space: nowrap; color: #475569; font-weight: 600; font-size: 0.76rem; }
+    .ref-preview-pill { display: inline-block; padding: 0.16rem 0.5rem; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+    .ref-preview-pill b { font-weight: 700; }
   </style>
 </head>
 <body>
@@ -871,9 +910,47 @@
         </div>
       </div>
       <div id="settings-pane-reference">
-      <h2>Perfil de referencia</h2>
-      <p class="note">Cada tecnología pide su lectura y el criterio que el certificado imprime como esperado. La clave Wi-Fi se exige en la lectura y no se imprime. En EMTA 3.0 y 3.1 el criterio de bajada, subida y temperatura está en estas tarjetas.</p>
+      <h2>Criterios de certificación</h2>
       <input id="ref-name" type="hidden" value="{{ reference.name }}">
+      <div id="ref-filter-bar" class="ref-filter-bar">
+        <div>
+          <label for="ref-filter-brand">Marca</label>
+          <select id="ref-filter-brand">
+            <option value="ALL">Todas las marcas</option>
+          </select>
+        </div>
+        <div>
+          <label for="ref-filter-model">Modelo</label>
+          <select id="ref-filter-model"></select>
+        </div>
+        <div>
+          <label for="ref-filter-client">Cliente</label>
+          <select id="ref-filter-client">
+            <option value="CLA">CLA · CLARO</option>
+            <option value="TIG">TIG · TIGO</option>
+            <option value="MOV">MOV · MOVISTAR</option>
+          </select>
+        </div>
+        <div>
+          <label for="ref-filter-required">Estado criterio</label>
+          <select id="ref-filter-required">
+            <option value="ALL">Todos los criterios</option>
+            <option value="REQ">Solo obligatorios</option>
+            <option value="OPT">Solo opcionales</option>
+          </select>
+        </div>
+        <div>
+          <label for="ref-filter-search">Buscar parámetro / lectura</label>
+          <input id="ref-filter-search" type="text" placeholder="Ej. optical, throughput, wifi…" autocomplete="off">
+        </div>
+      </div>
+      <div class="ref-quick-bar">
+        <div id="ref-section-chips" class="ref-section-chips"></div>
+        <div class="ref-bulk-actions">
+          <button type="button" id="ref-check-visible" class="ref-bulk-btn">Activar visibles</button>
+          <button type="button" id="ref-uncheck-visible" class="ref-bulk-btn">Desactivar visibles</button>
+        </div>
+      </div>
       <div class="ref-tech">
         <h3>ONT · GPON</h3>
         <div class="ref-picks">
@@ -5044,31 +5121,196 @@
       article.addEventListener("change", () => paintPreview(active, article));
       return article;
     }
+    let activeRefSection = "ALL";
+
+    function ruleTableRow(card, item) {
+      const tr = document.createElement("tr");
+      tr.className = "ref-rule-row";
+      tr.dataset.requiredKey = card.requiredKey;
+      tr.dataset.section = card.section || "GENERAL";
+      tr.dataset.searchText = [card.section, card.title, card.detail, card.path, card.unit].join(" ").toLowerCase();
+
+      const savedRule = item.rules && item.rules[card.requiredKey];
+      const active = Object.assign({}, card, {rule: savedRule || card.rule, baseRule: card.rule});
+      const required = item.required && Object.prototype.hasOwnProperty.call(item.required, card.requiredKey)
+        ? Boolean(item.required[card.requiredKey])
+        : card.required;
+      tr.classList.toggle("ref-row-optional", !required);
+
+      // Col 1: Obligatorio checkbox
+      const tdReq = document.createElement("td");
+      tdReq.className = "ref-req-cell";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.dataset.required = card.requiredKey;
+      box.checked = required;
+      box.title = "Obligatorio (afecta resultado PASS/FAIL)";
+      box.addEventListener("change", () => tr.classList.toggle("ref-row-optional", !box.checked));
+      tdReq.append(box);
+
+      // Col 2: Lectura / Sección
+      const tdSec = document.createElement("td");
+      const secBadge = document.createElement("span");
+      secBadge.className = "ref-sec-badge";
+      secBadge.textContent = card.section || "GENERAL";
+      tdSec.append(secBadge);
+
+      // Col 3: Parámetro + path técnico
+      const tdParam = document.createElement("td");
+      const pTitle = document.createElement("span");
+      pTitle.className = "ref-param-title";
+      pTitle.textContent = card.title;
+      pTitle.title = card.detail || card.title;
+      const pPath = document.createElement("span");
+      pPath.className = "ref-param-path";
+      pPath.textContent = card.path;
+      tdParam.append(pTitle, pPath);
+
+      // Col 4: Tipo de regla
+      const tdRule = document.createElement("td");
+      const select = document.createElement("select");
+      RULE_OPTIONS.forEach((option) => {
+        const node = document.createElement("option");
+        node.value = option[0];
+        node.textContent = option[1];
+        node.selected = option[0] === active.rule;
+        select.append(node);
+      });
+      select.dataset.ruleKey = card.requiredKey;
+      tdRule.append(select);
+
+      // Col 5: Mín / Máx / Valor esperado
+      const tdVal = document.createElement("td");
+      const valGroup = document.createElement("div");
+      valGroup.className = "ref-val-group";
+      const bounds = document.createElement("div");
+      bounds.className = "rule-bounds";
+      [["min", "Mín", card.minKey], ["max", "Máx", card.maxKey]].forEach((spec) => {
+        const input = document.createElement("input");
+        input.type = "number";
+        input.step = "any";
+        input.placeholder = spec[1];
+        input.title = spec[1];
+        input.dataset.bound = spec[0];
+        if (spec[2]) {
+          input.dataset.refKey = spec[2];
+          input.value = trimNumber(item[spec[2]]);
+        } else {
+          input.disabled = true;
+        }
+        bounds.append(input);
+      });
+      const textRow = document.createElement("div");
+      textRow.className = "rule-text";
+      const text = document.createElement("input");
+      text.type = "text";
+      text.dataset.bound = "text";
+      text.placeholder = "Valor esperado";
+      if (card.textKey) {
+        text.dataset.refKey = card.textKey;
+        if (card.textKey === "ont_state") {
+          text.value = ontStateReferenceText(item, card);
+          text.placeholder = "O3|O4|O5";
+        } else {
+          text.value = item[card.textKey] || card.defaultText || "";
+        }
+      } else if (card.defaultText) {
+        text.value = card.defaultText;
+      }
+      textRow.append(text);
+      const dash = document.createElement("span");
+      dash.className = "ref-val-dash";
+      dash.textContent = "—";
+      valGroup.append(bounds, textRow, dash);
+      tdVal.append(valGroup);
+
+      // Col 6: Unidad
+      const tdUnit = document.createElement("td");
+      tdUnit.className = "ref-unit-cell";
+      tdUnit.textContent = card.unit || "—";
+
+      // Col 7: Criterio PASS (preview)
+      const tdPrev = document.createElement("td");
+      const preview = document.createElement("span");
+      preview.className = "rule-preview ref-preview-pill";
+      const bold = document.createElement("b");
+      preview.append(bold);
+      tdPrev.append(preview);
+
+      tr.append(tdReq, tdSec, tdParam, tdRule, tdVal, tdUnit, tdPrev);
+
+      function refreshRow() {
+        paintPreview(active, tr);
+        dash.hidden = active.rule !== "exists";
+      }
+      refreshRow();
+      tr.addEventListener("input", refreshRow);
+      tr.addEventListener("change", refreshRow);
+      return tr;
+    }
+
+    function applyRefTableFilters() {
+      const reqFilter = (document.getElementById("ref-filter-required") || {}).value || "ALL";
+      const query = String((document.getElementById("ref-filter-search") || {}).value || "").trim().toLowerCase();
+      document.querySelectorAll(".ref-criteria-table tbody tr.ref-rule-row").forEach((tr) => {
+        const secOk = activeRefSection === "ALL" || tr.dataset.section === activeRefSection;
+        const box = tr.querySelector("input[data-required]");
+        const isReq = Boolean(box && box.checked);
+        const reqOk = reqFilter === "ALL" || (reqFilter === "REQ" ? isReq : !isReq);
+        const qOk = !query || (tr.dataset.searchText || "").includes(query);
+        tr.hidden = !(secOk && reqOk && qOk);
+      });
+    }
+
+    function renderSectionChips(cards) {
+      const chipsHost = document.getElementById("ref-section-chips");
+      if (!chipsHost) return;
+      const sections = [...new Set(cards.map((c) => c.section || "GENERAL"))];
+      if (activeRefSection !== "ALL" && !sections.includes(activeRefSection)) {
+        activeRefSection = "ALL";
+      }
+      chipsHost.replaceChildren();
+      const allEntries = [["ALL", "Todas las lecturas (" + cards.length + ")"]];
+      sections.forEach((sec) => {
+        const count = cards.filter((c) => (c.section || "GENERAL") === sec).length;
+        allEntries.push([sec, sec + " (" + count + ")"]);
+      });
+      allEntries.forEach(([key, label]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ref-chip" + (activeRefSection === key ? " active" : "");
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          activeRefSection = key;
+          chipsHost.querySelectorAll(".ref-chip").forEach((b) => b.classList.toggle("active", b === btn));
+          applyRefTableFilters();
+        });
+        chipsHost.append(btn);
+      });
+    }
+
     function renderRuleHost(host, cards, item) {
       host.replaceChildren();
-      const groups = [];
-      cards.forEach((card) => {
-        const found = groups.find((group) => group.section === card.section);
-        if (found) found.cards.push(card);
-        else groups.push({section: card.section, cards: [card]});
-      });
-      groups.forEach((group) => {
-        const section = document.createElement("section");
-        section.className = "criterion";
-        const head = document.createElement("div");
-        head.className = "criterion-head";
-        const title = document.createElement("h3");
-        title.textContent = group.section;
-        const count = document.createElement("span");
-        count.textContent = String(group.cards.length);
-        const exportHint = document.createElement("span");
-        exportHint.className = "criterion-export";
-        exportHint.textContent = group.cards.length + " parámetros en Excel";
-        head.append(title, exportHint, count);
-        section.append(head);
-        group.cards.forEach((card) => section.append(ruleCard(card, item)));
-        host.append(section);
-      });
+      const wrap = document.createElement("div");
+      wrap.className = "ref-table-wrap";
+      const table = document.createElement("table");
+      table.className = "ref-criteria-table";
+      table.innerHTML =
+        "<thead><tr>" +
+        '<th style="text-align:center;">Oblig.</th>' +
+        "<th>Lectura / Sección</th>" +
+        "<th>Parámetro (campo leído)</th>" +
+        "<th>Tipo de regla</th>" +
+        "<th>Mín / Máx / Valor esperado</th>" +
+        "<th>Unidad</th>" +
+        "<th>Criterio PASS</th>" +
+        "</tr></thead><tbody></tbody>";
+      const tbody = table.querySelector("tbody");
+      cards.forEach((card) => tbody.append(ruleTableRow(card, item)));
+      wrap.append(table);
+      host.append(wrap);
+      renderSectionChips(cards);
+      applyRefTableFilters();
     }
     function showReference(name) {
       const item = referenceCatalog.find((row) => row.name === name) || referenceCatalog[0];
@@ -6090,6 +6332,138 @@
           }
         })
         .catch(() => {});
+    })();
+
+    /* tc-criteria-table-init-v13 */
+    (function initCriteriaTableFilters() {
+      const brandSel = document.getElementById("ref-filter-brand");
+      const modelSel = document.getElementById("ref-filter-model");
+      const clientSel = document.getElementById("ref-filter-client");
+      const reqSel = document.getElementById("ref-filter-required");
+      const searchIn = document.getElementById("ref-filter-search");
+      const btnCheckVis = document.getElementById("ref-check-visible");
+      const btnUncheckVis = document.getElementById("ref-uncheck-visible");
+      if (!brandSel || !modelSel || typeof referenceCatalog === "undefined") return;
+
+      const models = referenceCatalog.filter((item) => item.model === item.name);
+      function brandOf(item) {
+        if (typeof inferPortalBrand === "function") return inferPortalBrand(item.model);
+        const m = String(item.model || "").toUpperCase();
+        if (m.startsWith("HG") || m.startsWith("HN")) return "HUAWEI";
+        if (m.includes("CGNV")) return "HITRON";
+        if (m.startsWith("CG")) return "KAON";
+        return "OTRO";
+      }
+
+      const brands = [...new Set(models.map(brandOf))].sort();
+      brandSel.replaceChildren();
+      const optAll = document.createElement("option");
+      optAll.value = "ALL";
+      optAll.textContent = "Todas las marcas (" + models.length + ")";
+      brandSel.append(optAll);
+      brands.forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b;
+        opt.textContent = b;
+        brandSel.append(opt);
+      });
+
+      function fillModels(selectedModel) {
+        const chosenBrand = brandSel.value || "ALL";
+        const filtered = models.filter((m) => chosenBrand === "ALL" || brandOf(m) === chosenBrand);
+        modelSel.replaceChildren();
+        filtered.forEach((item) => {
+          const opt = document.createElement("option");
+          opt.value = item.name;
+          opt.textContent = item.model + " (" + item.technology_label + ")";
+          modelSel.append(opt);
+        });
+        const target = selectedModel && filtered.some((m) => m.name === selectedModel)
+          ? selectedModel
+          : (filtered[0] ? filtered[0].name : "");
+        if (target) {
+          modelSel.value = target;
+          if (refName.value !== target && typeof showReference === "function") {
+            showReference(target);
+          }
+        }
+      }
+
+      brandSel.addEventListener("change", () => fillModels(modelSel.value));
+      modelSel.addEventListener("change", () => {
+        if (modelSel.value && typeof showReference === "function") {
+          showReference(modelSel.value);
+        }
+      });
+      if (reqSel) reqSel.addEventListener("change", applyRefTableFilters);
+      if (searchIn) searchIn.addEventListener("input", applyRefTableFilters);
+
+      function setVisibleRequired(checked) {
+        const activeHost = document.getElementById("ref-ont").hidden
+          ? document.getElementById("ref-emta")
+          : document.getElementById("ref-ont");
+        if (!activeHost) return;
+        activeHost.querySelectorAll("tbody tr.ref-rule-row:not([hidden]) input[data-required]").forEach((box) => {
+          box.checked = checked;
+          box.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        applyRefTableFilters();
+      }
+      if (btnCheckVis) btnCheckVis.addEventListener("click", () => setVisibleRequired(true));
+      if (btnUncheckVis) btnUncheckVis.addEventListener("click", () => setVisibleRequired(false));
+
+      async function syncClientSelect() {
+        if (!clientSel) return;
+        try {
+          const r = await fetch("/api/station/context", { cache: "no-store" });
+          if (!r.ok) return;
+          const ctx = await r.json();
+          if (!ctx || !ctx.ok) return;
+          const clients = Array.isArray(ctx.clients) && ctx.clients.length ? ctx.clients : [
+            { code: "CLA", name: "CLARO" },
+            { code: "TIG", name: "TIGO" },
+            { code: "MOV", name: "MOVISTAR" },
+          ];
+          const allowed = (ctx.country_clients || {})[ctx.country_code] || clients.map((x) => x.code);
+          clientSel.replaceChildren();
+          for (const cl of clients) {
+            if (!allowed.includes(cl.code)) continue;
+            const opt = document.createElement("option");
+            opt.value = cl.code;
+            opt.textContent = cl.code + " · " + cl.name + " (" + (ctx.country_code || "GUA") + ")";
+            clientSel.append(opt);
+          }
+          if (ctx.client_code && allowed.includes(ctx.client_code)) {
+            clientSel.value = ctx.client_code;
+          }
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+
+      if (clientSel) {
+        clientSel.addEventListener("change", async () => {
+          clientSel.disabled = true;
+          try {
+            const r = await fetch("/api/station/context", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token, client_code: clientSel.value }),
+            });
+            const data = await r.json();
+            if (data && data.ok && typeof window.__tcLoadStationCtx === "function") {
+              window.__tcLoadStationCtx(false);
+            }
+          } catch (_err) {
+            /* ignore */
+          } finally {
+            clientSel.disabled = false;
+          }
+        });
+      }
+
+      fillModels(refName ? refName.value : "");
+      syncClientSelect();
     })();
   </script>
 </body>
