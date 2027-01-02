@@ -24,7 +24,7 @@ if [[ ! -x "${BUILD_VENV}/bin/python3" ]]; then
 fi
 
 log "Sincronizando kit estación → wheel ota/…"
-for kit in configure-8lan.py fix-panel-slow.py repair-station-ota.sh remap-bench.sh; do
+for kit in configure-8lan.py fix-panel-slow.py repair-station-ota.sh remap-bench.sh configure-station-network.sh install-sync-timer.sh install-lab-from-github.sh; do
   if [[ -f "${ROOT}/scripts/${kit}" ]]; then
     cp -a "${ROOT}/scripts/${kit}" "${ROOT}/package-overlay/tc_net_cert/ota/${kit}"
   fi
@@ -52,7 +52,7 @@ PY
 
 mkdir -p "${OUT}/scripts"
 for script in apply-update.sh check-release-offer.sh download-release-wheel.sh \
-  repair-station-ota.sh install-online.sh remap-bench.sh configure-8lan.py fix-panel-slow.py; do
+  repair-station-ota.sh install-online.sh remap-bench.sh configure-8lan.py fix-panel-slow.py configure-station-network.sh install-sync-timer.sh install-lab-from-github.sh; do
   if [[ -f "${ROOT}/scripts/${script}" ]]; then
     cp -a "${ROOT}/scripts/${script}" "${OUT}/scripts/${script}"
   fi

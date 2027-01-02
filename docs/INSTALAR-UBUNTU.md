@@ -37,19 +37,27 @@ sudo install -D -m 600 ~/Descargas/supabase.env /root/.config/tc-net-cert/supaba
 curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/install-lab-from-github.sh | sudo bash
 ```
 
-Debe terminar con `LISTO: LAB-NNN con la versión X.Y.Z, enrolada en Fleet Central`. El número de estación lo asigna el sistema. Después borre la copia de `supabase.env` de Descargas y del USB.
+Este único comando realiza de forma automática y limpia:
+1. Instala la última versión publicada (`1.3.12` o superior) con verificación SHA-256.
+2. Configura la **Ethernet administrativa** (`TC-ADMIN-ETH`, ruta default única y `management_mac` en `config.yaml`), crea perfiles limpios `TC-LAB-LAN1..LAN8` (`never-default=yes`) y deja el radio Wi-Fi libre para pruebas DUT.
+3. Activa el timer de sincronización en lote cada 2 horas (`tc-net-cert-sync.timer`).
+4. Enrola la estación en **TC-LAB Fleet Central** anclada por su `mac_host` (`LAB-NNN` / `TOOL-NNN`).
 
-El instalador detecta si la PC tiene 4 u 8 puertos LAN. Para fijarlo, use `sudo TC_NET_CERT_LAYOUT=8lan bash` (o `4lan`) en lugar de `sudo bash`.
+Debe terminar con `LISTO: LAB-NNN con versión X.Y.Z, enrolada en TC-LAB Fleet Central`. Después borre la copia de `supabase.env` de Descargas y del USB.
+
+Variables opcionales:
+- Forzar 4 u 8 LAN: `curl -fsSL … | sudo TC_NET_CERT_LAYOUT=8lan bash` (o `4lan`)
+- Omitir auto-configuración de red: `curl -fsSL … | sudo TC_NET_CERT_SKIP_NET=1 bash`
 
 ## 3. Comprobar
 
 En la PC:
 
 ```bash
-/opt/tc-net-cert/venv/bin/pip show tc-net-cert | grep Version; systemctl is-active tc-net-cert-web.service tc-net-cert-fleet-agent.timer; curl -s -o /dev/null -w "panel HTTP %{http_code}\n" http://127.0.0.1:8080/
+/opt/tc-net-cert/venv/bin/pip show tc-net-cert | grep Version; systemctl is-active tc-net-cert-web.service tc-net-cert-fleet-agent.timer tc-net-cert-sync.timer; curl -s -o /dev/null -w "panel HTTP %{http_code}\n" http://127.0.0.1:8080/
 ```
 
-Debe mostrar la versión, `active` dos veces y `panel HTTP 200`.
+Debe mostrar la versión (`1.3.12`), `active` tres veces (`web`, `fleet-agent`, `sync`) y `panel HTTP 200`.
 
 En [Fleet Central](https://fleet-central-seven.vercel.app), en unos 5 minutos:
 
@@ -89,6 +97,8 @@ En [Fleet Central](https://fleet-central-seven.vercel.app), en unos 5 minutos:
 | **Diag** | Comprueba el estado de la estación |
 | **ID** | Muestra la identidad de la estación (solo lectura) |
 | **8 LAN** | Reasigna los puertos |
+| **País / Cliente** | Cambia el país (`GUA`/`DOM`/`CR`) y cliente activo (`CLA`/`TIG`/`MOV`) remotamente (`set_station_context`) |
+| **Permisos** | Habilita o revoca los permisos de trabajo de la estación remotamente (`set_tool_access`) |
 
 Con varias estaciones, actualice primero una, compruebe que sigue estable y continúe con las demás. LAB-005 está protegida: requiere autorización de HQ.
 

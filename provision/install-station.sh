@@ -186,6 +186,10 @@ EOF
     chmod 644 "${ROOT_CFG}/supabase.env.placeholder"
 fi
 
+if [[ -x "${PREFIX}/scripts/install-sync-timer.sh" ]]; then
+    bash "${PREFIX}/scripts/install-sync-timer.sh" || log "AVISO: timer sync 2h diferido."
+fi
+
 if [[ -x "${PREFIX}/scripts/ensure-fleet-systemd.sh" ]]; then
     bash "${PREFIX}/scripts/ensure-fleet-systemd.sh" || log "AVISO: fleet systemd diferido."
 fi

@@ -13,7 +13,8 @@
 set -euo pipefail
 
 REPO="${TC_NET_CERT_REPO:-UrbanoTCW24/tc-net-cert}"
-RAW_BASE="https://raw.githubusercontent.com/${REPO}/main"
+BRANCH="${TC_NET_CERT_BRANCH:-release/1.3.3}"
+RAW_BASE="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 TAG="${TC_NET_CERT_TAG:-}"
 INSTALL_TAR="${TC_NET_CERT_INSTALL_TAR:-}"
 
@@ -91,7 +92,7 @@ else
 
     mkdir -p "${KIT_ROOT}/scripts"
     for script in apply-update.sh check-release-offer.sh download-release-wheel.sh \
-        repair-station-ota.sh remap-bench.sh configure-8lan.py fix-panel-slow.py; do
+        repair-station-ota.sh remap-bench.sh configure-8lan.py fix-panel-slow.py configure-station-network.sh install-sync-timer.sh install-lab-from-github.sh; do
         if [[ ! -f "${KIT_ROOT}/scripts/${script}" ]]; then
             curl -fsSL "${RAW_BASE}/scripts/${script}" -o "${KIT_ROOT}/scripts/${script}"
         fi
