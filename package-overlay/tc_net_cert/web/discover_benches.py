@@ -10,8 +10,9 @@ from tc_net_cert.core.models import AppConfig
 from tc_net_cert.dut.huawei import allowed_host, discover_portal, dut_paths, portal_retryable, read_portal, valid_password, valid_user
 from tc_net_cert.dut.portals import load_portals, portals_path
 from tc_net_cert.network.management import cable_on_lab_plane, iface_mac, management_blocked_macs
-from tc_net_cert.storage.bench_identity import store_bench
-from tc_net_cert.storage.runs import order_for_serial
+# tc-bench-isolation-v19
+from tc_net_cert.storage.bench_identity import clear_bench_reading, load_all as load_all_bench_identities, store_bench
+from tc_net_cert.storage.runs import order_for_serial, serial_forms
 
 
 def _leftover_lab_namespaces() -> list[str]:
@@ -304,18 +305,7 @@ def _bench_static_portal_paths(macs: set[str], portal_host: str) -> list[dict[st
         if not up:
             continue
         paths.append({"iface": iface, "source": source, "gateway": host})
-    if paths:
-        return paths
-    for row in _linked_nics(macs):
-        iface = str(row.get("iface") or "")
-        if iface:
-            paths.append(
-                {
-                    "iface": iface,
-                    "source": str(row.get("source") or "").strip(),
-                    "gateway": host,
-                }
-            )
+    # Solo interfaces con enlace fisico real (nunca NICs DOWN que puedan enrutar al otro banco)
     return paths
 
 
@@ -344,13 +334,10 @@ def resolve_bench_cables(macs: set[str], portal_host: str) -> tuple[list[dict[st
     names = ", ".join(row["iface"] for row in live) or "—"
     if not live:
         names = ", ".join(row["iface"] for row in linked) or "—"
-        static = _bench_static_portal_paths(macs, host)
-        if static:
-            return static, ""
         extra = _misplaced_ont_hint(macs)
         return (
             [],
-            "Sin carrier en " + names + ". Cable del módem a LAN del banco, Remapear LAN y Buscar."
+            "Sin equipo conectado (sin enlace en " + names + "). Conecta el módem a LAN de este banco y pulsa Buscar."
             + extra,
         )
     with_ip = [row for row in live if row.get("source")]
@@ -520,6 +507,11 @@ def discover_one_bench(
             found["run_id_hint"] = run_id
             found["run_reused"] = reused
             store_bench(bench_id, found)
+    if not found.get("ok"):
+        try:
+            clear_bench_reading(bench_id)
+        except Exception:
+            pass
     return found
 
 
@@ -597,6 +589,7 @@ def discover_benches(
                 portals=portals,
             )
         )
+    _enforce_unique_bench_devices(results, searched_ids=set(ids))
     ok = any(item.get("ok") for item in results)
     payload: dict = {
         "ok": ok,
@@ -606,3 +599,69 @@ def discover_benches(
     if recovery_notes:
         payload["recovery"] = recovery_notes
     return payload
+def _device_fingerprints(row: dict) -> tuple[set[str], str]:
+    serial = str(row.get("serial") or "").strip()
+    mac = str(row.get("mac") or "").strip().upper()
+    sforms = {s.upper() for s in serial_forms(serial)} if serial else set()
+    return sforms, mac
+
+
+def _reject_duplicate_bench(item: dict, owner_bench: str) -> None:
+    bench_id = str(item.get("bench_id") or "").upper()
+    serial = str(item.get("serial") or "").strip()
+    mac = str(item.get("mac") or "").strip().upper()
+    ident = serial or mac or "mismo equipo"
+    item["ok"] = False
+    item["duplicate_of"] = owner_bench
+    item["error"] = (
+        f"Equipo duplicado ({ident}): ya está asignado al Banco {owner_bench}. "
+        "No se pueden poblar ambos bancos con un solo equipo."
+    )
+    for k in (
+        "serial", "mac", "brand", "model", "hardware", "firmware",
+        "ssid_24", "ssid_50", "wifi_password_24", "wifi_password_50",
+        "run_id_hint", "run_reused",
+    ):
+        item.pop(k, None)
+    if bench_id:
+        try:
+            clear_bench_reading(bench_id)
+        except Exception:
+            pass
+
+
+def _enforce_unique_bench_devices(results: list[dict], *, searched_ids: set[str]) -> None:
+    """Garantiza que el mismo SN o MAC nunca quede poblado simultaneamente en Banco A y Banco B."""
+    claimed: list[tuple[str, set[str], str]] = []
+
+    # Si solo se busco un banco (ej. B), proteger la identidad ya activa en el otro banco (ej. A)
+    try:
+        stored_all = load_all_bench_identities()
+    except Exception:
+        stored_all = {}
+    for other_id, other_row in (stored_all or {}).items():
+        oid = str(other_id or "").upper()
+        if oid in searched_ids or not isinstance(other_row, dict):
+            continue
+        sforms, mac = _device_fingerprints(other_row)
+        if sforms or mac:
+            claimed.append((oid, sforms, mac))
+
+    for item in results:
+        if not item.get("ok"):
+            continue
+        bid = str(item.get("bench_id") or "").upper()
+        sforms, mac = _device_fingerprints(item)
+        if not sforms and not mac:
+            continue
+        owner = ""
+        for prev_bid, prev_sforms, prev_mac in claimed:
+            if prev_bid == bid:
+                continue
+            if (sforms and prev_sforms and (sforms & prev_sforms)) or (mac and prev_mac and mac == prev_mac):
+                owner = prev_bid
+                break
+        if owner:
+            _reject_duplicate_bench(item, owner)
+        else:
+            claimed.append((bid, sforms, mac))

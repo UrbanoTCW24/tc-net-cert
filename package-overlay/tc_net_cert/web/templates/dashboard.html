@@ -2562,6 +2562,11 @@
       }
       if (!window.confirm("Se descargará e instalará el paquete publicado. El panel se reiniciará. ¿Continuar?")) return;
       if (applyBtn) applyBtn.disabled = true;
+      const otaBannerEl = document.getElementById("ota-banner");
+      if (otaBannerEl) {
+        otaBannerEl.textContent = "Descargando e instalando actualización… El panel se reiniciará automáticamente.";
+        otaBannerEl.hidden = false;
+      }
       if (progress) {
         progress.hidden = false;
         progress.textContent = "Descargando e instalando… No inicie nuevas pruebas.";
@@ -2570,6 +2575,9 @@
       if (lastOtaOffer) {
         if (lastOtaOffer.update_url) body.url = lastOtaOffer.update_url;
         if (lastOtaOffer.update_sha256) body.sha256 = lastOtaOffer.update_sha256;
+        if (lastOtaOffer.latest_version || lastOtaOffer.update_version) {
+          body.version = lastOtaOffer.latest_version || lastOtaOffer.update_version;
+        }
       }
       try {
         const res = await fetch("/api/system/update", {
@@ -4048,9 +4056,8 @@
         benchInventories[benchId] = merged;
         benchIdentities[benchId] = Object.assign({}, benchIdentities[benchId] || {}, merged);
         paintBenchHeader(benchId, merged);
-        if (benchId === "A" || !benchIdentities.A.serial) {
-          lastReading = Object.assign({}, merged);
-        }
+        /* tc-bench-isolation-v19 */
+        lastReading = Object.assign({}, merged, {bench_id: benchId});
         syncSidebarDevice();
         applyTechnologyLock(Boolean(stop && !stop.disabled));
       }
@@ -4081,14 +4088,11 @@
       if (hasFullInventory(benchIdentities[benchId])) {
         return benchIdentities[benchId];
       }
-      if (benchId === "A" && lastReading && hasFullInventory(lastReading)) {
-        return lastReading;
-      }
       return benchIdentities[benchId] || {};
     }
 
     function paintAllReadings() {
-      paintReadingBench("A", benchReadingData("A") || lastReading);
+      paintReadingBench("A", benchReadingData("A"));
       paintReadingBench("B", benchReadingData("B"));
     }
 
@@ -5287,7 +5291,20 @@
       const items = (payload.benches || []).filter((row) => !row.bench_id || targets.includes(row.bench_id));
       let successIds = [];
       for (const item of items) {
-        const scrapeOk = Boolean(item.ok && (item.serial || item.model || item.hardware));
+        let scrapeOk = Boolean(item.ok && (item.serial || item.model || item.hardware));
+        if (scrapeOk && item.bench_id) {
+          const otherId = item.bench_id === "A" ? "B" : "A";
+          const other = benchIdentities[otherId] || {};
+          const snA = String(item.serial || "").trim().toUpperCase();
+          const snB = String(other.serial || "").trim().toUpperCase();
+          const macA = String(item.mac || "").trim().toUpperCase();
+          const macB = String(other.mac || "").trim().toUpperCase();
+          if ((snA && snB && snA === snB) || (macA && macB && macA === macB)) {
+            scrapeOk = false;
+            item.ok = false;
+            item.error = "Equipo duplicado: ya está asignado al Banco " + otherId + ". No se pueden poblar ambos bancos con el mismo equipo.";
+          }
+        }
         if (scrapeOk) {
           successIds.push(item.bench_id);
           benchIdentities[item.bench_id] = Object.assign({}, item);
@@ -5313,7 +5330,13 @@
             refreshWifiPlan();
           }
         } else if (item.bench_id) {
-          applyDetectedBenchProfile(item.bench_id, item.model || item.device_type);
+          benchIdentities[item.bench_id] = {};
+          benchInventories[item.bench_id] = {};
+          paintBenchCard(item.bench_id, {});
+          saveBenchInventoryToStorage();
+          if (item.model || item.device_type) {
+            applyDetectedBenchProfile(item.bench_id, item.model || item.device_type);
+          }
           let message = item.error || "No se leyó el portal.";
           const errPrefix = item.bench_id === "B" ? "b" : "a";
           const errModel = document.getElementById("bench-" + errPrefix + "-profile").value.trim()

@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/). Versión en `
 
 ## [Unreleased]
 
+## [1.3.13] - 2027-01-02
+
+### Fixed
+- **Actualización OTA desde el panel local (`Actualizar ahora` / `Actualizar software`):** corregido `UnboundLocalError: cannot access local variable 'time'` en `server.py` (`do_POST` `/api/system/update`) y agregado banner de progreso visible mientras se instala y reinicia el servicio.
+- **Aislamiento estricto entre Banco A y Banco B:** un solo equipo nunca puede poblar ambos bancos. Se eliminó el fallback sobre interfaces `DOWN` (`NO-CARRIER`) en `discover_benches.py`, se agregó deduplicación por SN (hex/ASCII Huawei) y MAC entre bancos, se limpia la lectura cuando falla un banco, y se eliminó la fuga de `lastReading` en `dashboard.html`.
+- **Instalación en PCs nuevas (`provision/install-station.sh`):** se añadieron `dhcpcd-base`, `iputils-ping` y `network-manager` a las dependencias base de Ubuntu para garantizar DHCP y pruebas en todos los bancos sin pasos extra.
+
+[1.3.13]: https://github.com/UrbanoTCW24/tc-net-cert/compare/v1.3.12...v1.3.13
+
 ## [1.3.12] - 2027-01-02
 
 ### Added

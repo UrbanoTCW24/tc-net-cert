@@ -11,8 +11,8 @@
   "enroll_script_commit": "",
   "min_agent_version": "1.3.7",
   "new_station": {
-    "wheel_version": "1.3.12",
-    "wheel_tag": "v1.3.12",
+    "wheel_version": "1.3.13",
+    "wheel_tag": "v1.3.13",
     "prerequisite": "supabase.env en /root/.config/tc-net-cert/",
     "one_line_install": "curl -fsSL https://raw.githubusercontent.com/UrbanoTCW24/tc-net-cert/release/1.3.3/scripts/install-lab-from-github.sh | sudo bash",
     "after_base_install_run": "install-fleet-station.sh",

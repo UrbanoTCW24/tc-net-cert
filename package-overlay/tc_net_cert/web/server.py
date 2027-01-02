@@ -791,7 +791,6 @@ def _handler(
                 if console.status().get("running"):
                     self._json(409, {"ok": False, "error": "Hay una prueba en curso."})
                     return
-                import time
 
                 from tc_net_cert.web.discover_benches import discover_benches
 
@@ -907,7 +906,6 @@ def _handler(
                 if console.status().get("running"):
                     self._json(409, {"ok": False, "error": "Hay una prueba en curso. Espera a que termine para descubrir el equipo."})
                     return
-                import time
 
                 refresh_portal_links(SystemExecutor(), dict(ports))
                 time.sleep(1.5)
@@ -977,7 +975,6 @@ def _handler(
                 if console.status().get("running"):
                     self._json(409, {"ok": False, "error": "Hay una prueba en curso. Espera a que termine para leer el portal."})
                     return
-                import time
 
                 refresh_portal_links(SystemExecutor(), dict(ports))
                 time.sleep(1.5)
@@ -1249,16 +1246,18 @@ def _handler(
                 cmd = [str(script), url]
                 if sha256:
                     cmd.append(sha256)
+                import time as _ota_time
+
                 log_path = Path("/var/lib/tc-net-cert/last-update.log")
                 try:
                     log_path.parent.mkdir(parents=True, exist_ok=True)
                     with log_path.open("a", encoding="utf-8") as logf:
-                        logf.write(f"\n--- panel OTA {time.strftime('%Y-%m-%dT%H:%M:%S')} target={remote_ver} ---\n")
+                        logf.write(f"\n--- panel OTA {_ota_time.strftime('%Y-%m-%dT%H:%M:%S')} target={remote_ver} ---\n")
                     systemd_run = shutil.which("systemd-run")
                     proc_pid = 0
                     launched = False
                     if os.geteuid() == 0 and systemd_run:
-                        unit_name = f"tc-net-cert-web-ota-{int(time.time())}"
+                        unit_name = f"tc-net-cert-web-ota-{int(_ota_time.time())}"
                         sr = subprocess.run(
                             [
                                 systemd_run,

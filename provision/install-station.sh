@@ -18,7 +18,7 @@ die() { log "ERROR: $*"; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y --no-install-recommends \
-    iperf3 ethtool iproute2 python3 python3-venv python3-pip jq curl ca-certificates rsync
+    iperf3 ethtool iproute2 iputils-ping dhcpcd-base network-manager python3 python3-venv python3-pip jq curl ca-certificates rsync
 
 mkdir -p "${PREFIX}/scripts" "${PREFIX}/bin" /etc/tc-net-cert /var/lib/tc-net-cert
 install -m 755 "${KIT_ROOT}/scripts/apply-update.sh" "${PREFIX}/scripts/apply-update.sh"
