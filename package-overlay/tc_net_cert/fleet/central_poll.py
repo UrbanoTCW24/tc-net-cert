@@ -68,6 +68,26 @@ def run_once() -> dict:
         summary["ok"] = False
 
     _refresh_management_mac()
+    try:
+        from tc_net_cert.config.access_control import sync_access_state_from_supabase
+        from tc_net_cert.config.loader import default_config_path, load_config
+
+        _cfg_sc = str(reg.get("station_code") or "")
+        _cfg_mac = ""
+        try:
+            _c, _ = load_config(default_config_path())
+            _cfg_sc = _cfg_sc or str(_c.station or "")
+            _cfg_mac = str(getattr(_c, "management_mac", "") or "")
+        except Exception:
+            pass
+        acc = sync_access_state_from_supabase(
+            station_code=_cfg_sc,
+            tool_number=str(reg.get("tool_number") or ""),
+            mac_host=_cfg_mac,
+        )
+        summary["steps"].append({"access": {"enabled": acc.get("enabled", True), "synced": acc.get("synced", False)}})
+    except Exception:
+        pass
     report = _post_check()
     if not report and reg.get("ok"):
         try:
@@ -89,6 +109,19 @@ def run_once() -> dict:
         summary["steps"].append({"enroll": en})
         hb = heartbeat(report)
         summary["steps"].append({"heartbeat": hb})
+        if isinstance(hb, dict) and ("tool_enabled" in hb or "station_enabled" in hb):
+            try:
+                from tc_net_cert.config.access_control import set_access_state
+
+                hb_en = bool(hb.get("tool_enabled", True)) and bool(hb.get("station_enabled", True))
+                set_access_state(
+                    enabled=hb_en,
+                    reason=str(hb.get("disabled_reason") or ""),
+                    source="fleet_heartbeat",
+                    sync_cloud=False,
+                )
+            except Exception:
+                pass
         polled = poll_commands()
         summary["steps"].append({"poll": polled})
         commands = polled.get("commands") or []

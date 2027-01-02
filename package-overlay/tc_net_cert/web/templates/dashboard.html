@@ -454,6 +454,21 @@
     .station-ctx-select:hover { background: #eff6ff !important; border-color: #93c5fd !important; }
     #select-station-country { color: #0369a1 !important; border-color: #bae6fd !important; background: #f0f9ff !important; }
     #select-station-client { color: #047857 !important; border-color: #a7f3d0 !important; background: #ecfdf5 !important; }
+
+    /* tc-uix-access-lock-v10 */
+    .access-lock-banner { margin: 0.65rem 0.9rem 0; padding: 0.85rem 1.05rem; border-radius: 10px; border: 1px solid #dc2626; background: #fef2f2; color: #991b1b; font-size: clamp(0.82rem, 0.9vw, 0.95rem); font-weight: 600; display: flex; align-items: center; gap: 0.65rem; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.12); }
+    .access-lock-banner[hidden] { display: none !important; }
+    .access-lock-banner strong { color: #7f1d1d; }
+    body.tc-access-locked #discover-benches,
+    body.tc-access-locked #certify-benches-both,
+    body.tc-access-locked [data-bench-discover],
+    body.tc-access-locked [data-bench-cert],
+    body.tc-access-locked [data-bench-remap],
+    body.tc-access-locked #detect-lan-8,
+    body.tc-access-locked #detect-lan-4,
+    body.tc-access-locked #swap-banks,
+    body.tc-access-locked #run,
+    body.tc-access-locked #wifi-scan { opacity: 0.45 !important; pointer-events: none !important; cursor: not-allowed !important; }
   </style>
 </head>
 <body>
@@ -533,6 +548,7 @@
       </div>
     </header>
     <div id="banner" class="banner" {% if not job.running %}hidden{% endif %}>{{ job.message }}</div>
+    <div id="access-lock-banner" class="access-lock-banner" hidden role="alert"></div>
     <div id="ota-banner" class="ota-banner" hidden></div>
     <div id="ota-dialog" class="ota-dialog" hidden role="dialog" aria-labelledby="ota-dialog-title">
       <div class="ota-card">
@@ -5661,6 +5677,36 @@
       });
       loadCtx(false);
       setTimeout(() => loadCtx(true), 2500);
+    })();
+
+    /* tc-access-lock-v10 */
+    (function initRemoteAccessGuard() {
+      const banner = document.getElementById("access-lock-banner");
+      if (!banner) return;
+      function paintAccess(access) {
+        const enabled = !access || access.enabled !== false;
+        document.body.classList.toggle("tc-access-locked", !enabled);
+        banner.hidden = enabled;
+        if (!enabled) {
+          const reason = String(access.reason || "Estación suspendida desde TC-LAB Fleet Central.").trim();
+          banner.innerHTML = "<strong>PERMISOS DE TRABAJO SUSPENDIDOS (TC-LAB FLEET CENTRAL):</strong> <span></span>";
+          banner.querySelector("span").textContent = reason;
+        } else {
+          banner.textContent = "";
+        }
+      }
+      async function pollAccess() {
+        try {
+          const r = await fetch("/api/system/status?t=" + Date.now(), { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          if (data && data.access) paintAccess(data.access);
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+      pollAccess();
+      setInterval(pollAccess, 15000);
     })();
   </script>
 </body>

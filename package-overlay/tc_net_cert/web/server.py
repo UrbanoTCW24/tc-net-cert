@@ -528,6 +528,21 @@ def _handler(
                 self._json(403, {"ok": False, "error": "La página expiró. Recarga el panel."})
                 return
             config, ports = self._station_view()
+            if path in {
+                "/api/run",
+                "/api/benches/discover",
+                "/api/discover",
+                "/api/scrape",
+                "/api/wifi",
+                "/api/ports/remap",
+                "/api/ports/autodetect",
+            }:
+                from tc_net_cert.config.access_control import require_access_allowed
+
+                _acc_ok, _acc_msg = require_access_allowed()
+                if not _acc_ok:
+                    self._json(403, {"ok": False, "error": _acc_msg, "access_blocked": True})
+                    return
             if path == "/api/link":
                 logical = str(body.get("port") or "")
                 try:
@@ -1530,10 +1545,13 @@ def _system_status_payload(console: Console) -> dict:
     config, _ = load_config(console.config_path)
     profiles = profile_sync_status(config.station)
     updates = effective_update_status()
+    from tc_net_cert.config.access_control import get_access_state
+
     return {
         "ok": True,
         "app_version": __version__,
         "profiles": profiles,
+        "access": get_access_state(),
         **updates,
     }
 
@@ -1997,7 +2015,12 @@ def _status_payload(
     *,
     config=None,
 ) -> dict:
+    from tc_net_cert.config.access_control import get_access_state
+
     payload = console.status()
+    payload["access"] = get_access_state()
+    if not payload["access"].get("enabled", True):
+        payload["can_launch"] = False
     if _update_in_progress():
         payload = {**payload, "can_launch": False, "update_in_progress": True}
     finished = [run["run_id"] for run in _catalog_cached(root) if run["has_report"]]

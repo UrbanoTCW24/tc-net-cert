@@ -217,6 +217,41 @@ def execute_command(kind: str, payload: dict) -> tuple[bool, dict, str]:
             "cloud_updated": updated.get("cloud_updated"),
         }, ""
 
+    if kind == "set_tool_access":
+        from tc_net_cert.config.access_control import set_access_state
+        from tc_net_cert.config.loader import load_config
+        from tc_net_cert.config.tool_registry import tool_identity_status
+        from tc_net_cert.storage.supabase_runs import config_path as supabase_env_path
+
+        sc = ""
+        mac = ""
+        try:
+            cfg, _ = load_config(CONFIG_PATH)
+            sc = str(cfg.station or "")
+            mac = str(getattr(cfg, "management_mac", "") or "")
+        except Exception:
+            pass
+        tn = str((tool_identity_status() or {}).get("tool_number") or "")
+        raw_en = payload.get("enabled")
+        if raw_en is None:
+            raw_en = payload.get("is_enabled")
+        if isinstance(raw_en, str):
+            enabled = raw_en.strip().lower() in {"1", "true", "yes", "on", "enabled"}
+        else:
+            enabled = bool(raw_en)
+        reason = str(payload.get("reason") or payload.get("disabled_reason") or "").strip()
+        state = set_access_state(
+            enabled=enabled,
+            reason=reason,
+            source="fleet",
+            sync_cloud=True,
+            station_code=sc,
+            tool_number=tn,
+            mac_host=mac,
+            env_path=supabase_env_path(),
+        )
+        return True, state, ""
+
     if kind == "ota_update":
         idle, reason = station_idle_for_ota()
         if not idle:
