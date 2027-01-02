@@ -968,6 +968,117 @@
         min-width: 22px;
       }
     }
+    /* tc-etl-excel-css-v17 */
+    .history-etl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px 12px;
+      margin: 0 0 12px;
+      padding: 11px 14px;
+      background: #f8fafc;
+      border: 1px solid #d5dfea;
+      border-radius: 12px;
+    }
+    .history-etl-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-right: 4px;
+    }
+    .history-etl-title strong {
+      font-size: 12.5px;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .history-etl-title span {
+      font-size: 11.5px;
+      color: #64748b;
+    }
+    .history-etl-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .history-etl-field label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin: 0;
+    }
+    .history-etl-field input[type="date"] {
+      height: 34px;
+      padding: 4px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12.5px;
+    }
+    .history-etl-quick {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .etl-chip {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .etl-chip:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .etl-export-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid #15803d;
+      background: #15803d;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: auto;
+    }
+    .etl-export-btn:hover {
+      background: #166534;
+      border-color: #166534;
+    }
+    .etl-export-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .etl-export-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    @media (max-width: 780px) {
+      .etl-export-btn {
+        margin-left: 0;
+        width: 100%;
+        justify-content: center;
+      }
+    }
   </style>
 </head>
 <body>
@@ -976,7 +1087,6 @@
       <div class="mark">{{ logo | safe }}</div>
       <div>
         <strong>TECHCORP LAB</strong>
-        <span>Consola local</span>
       </div>
       <button type="button" id="sidebar-collapse-btn" class="side-brand-collapse" title="Contraer menú lateral" aria-label="Contraer menú lateral">◀</button>
     </div>
@@ -1001,7 +1111,7 @@
       <button type="button" class="nav-item" data-tab="history">Historial de medición</button>
       <button type="button" class="nav-item" data-tab="settings">Ajustes y referencia</button>
     </nav>
-    <div class="side-foot">{{ station_registry_label or station }} · {{ operator }} · {{ port_count }} puertos · {{ network_mode }} · {{ profile }}</div>
+    <div class="side-foot">Nombre del Laboratorio: {{ station_registry_code or station_registry_label or station }}</div>
   </aside>
   <button type="button" id="sidebar-edge-tab" class="sidebar-edge-tab" title="Extraer menú lateral" aria-label="Extraer menú lateral">❯</button>
   <div class="workspace">
@@ -1697,6 +1807,31 @@
           <svg class="tc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="20" height="8" rx="2"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/><path d="M12 12V7"/><circle cx="12" cy="5.5" r="1.5"/></svg>
           <span>Otras</span>
           <span class="tab-count" data-tech-count="OTHER">0</span>
+        </button>
+      </div>
+      <!-- tc-etl-excel-bar-v17 -->
+      <div class="history-etl-bar" id="history-etl-bar" aria-label="Exportación ETL a Excel por rango de fechas">
+        <div class="history-etl-title">
+          <strong>Reporte Excel (ETL)</strong>
+          <span>Exporta corridas según fechas y pestaña activa</span>
+        </div>
+        <div class="history-etl-field">
+          <label for="history-etl-from">Desde</label>
+          <input id="history-etl-from" type="date">
+        </div>
+        <div class="history-etl-field">
+          <label for="history-etl-to">Hasta</label>
+          <input id="history-etl-to" type="date">
+        </div>
+        <div class="history-etl-quick">
+          <button type="button" class="etl-chip" data-etl-preset="today">Hoy</button>
+          <button type="button" class="etl-chip" data-etl-preset="7d">7 días</button>
+          <button type="button" class="etl-chip" data-etl-preset="30d">30 días</button>
+          <button type="button" class="etl-chip" data-etl-preset="all">Todo</button>
+        </div>
+        <button type="button" id="history-etl-export" class="etl-export-btn" title="Descargar reporte ETL en formato Excel (.xlsx)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M10 9H8"/></svg>
+          <span>Descargar Excel (ETL)</span>
         </button>
       </div>
       <div class="history-tools">
@@ -8031,6 +8166,105 @@
       if (dashDays) dashDays.addEventListener("change", () => loadDashboard(false));
       if (dashTech) dashTech.addEventListener("change", () => loadDashboard(false));
       if (dashRefresh) dashRefresh.addEventListener("click", () => loadDashboard(true));
+    })();
+
+    /* tc-etl-excel-js-v17 */
+    (function initHistoryEtlExcelV17() {
+      const fromEl = document.getElementById("history-etl-from");
+      const toEl = document.getElementById("history-etl-to");
+      const btn = document.getElementById("history-etl-export");
+      if (!btn) return;
+
+      function isoDay(offsetDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
+      }
+
+      document.querySelectorAll("[data-etl-preset]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const mode = chip.getAttribute("data-etl-preset");
+          if (mode === "today") {
+            const t = isoDay(0);
+            if (fromEl) fromEl.value = t;
+            if (toEl) toEl.value = t;
+          } else if (mode === "7d") {
+            if (fromEl) fromEl.value = isoDay(-6);
+            if (toEl) toEl.value = isoDay(0);
+          } else if (mode === "30d") {
+            if (fromEl) fromEl.value = isoDay(-29);
+            if (toEl) toEl.value = isoDay(0);
+          } else {
+            if (fromEl) fromEl.value = "";
+            if (toEl) toEl.value = "";
+          }
+        });
+      });
+
+      function activeHistoryTech() {
+        const active = document.querySelector("#history-tech-tabs .history-tech-tab.active");
+        return (active && active.getAttribute("data-tech")) || "ALL";
+      }
+
+      function toast(msg, kind) {
+        if (typeof window.__tcShowToast === "function") {
+          window.__tcShowToast(msg, kind || "ok");
+        } else {
+          const line = document.getElementById("sync-line");
+          if (line) line.textContent = msg;
+        }
+      }
+
+      btn.addEventListener("click", async () => {
+        const df = fromEl ? fromEl.value.trim() : "";
+        const dt = toEl ? toEl.value.trim() : "";
+        if (df && dt && df > dt) {
+          toast("La fecha 'Desde' no puede ser mayor que 'Hasta'.", "err");
+          return;
+        }
+        const tech = activeHistoryTech();
+        const q = String((document.getElementById("sn-search") || {}).value || "").trim();
+        const qs = new URLSearchParams();
+        if (df) qs.set("from", df);
+        if (dt) qs.set("to", dt);
+        if (tech && tech !== "ALL") qs.set("tech", tech);
+        if (q) qs.set("q", q);
+
+        const labelSpan = btn.querySelector("span");
+        const prevTxt = labelSpan ? labelSpan.textContent : "Descargar Excel (ETL)";
+        btn.disabled = true;
+        if (labelSpan) labelSpan.textContent = "Generando Excel…";
+        try {
+          const res = await fetch("/api/runs/export-excel?" + qs.toString(), { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const count = parseInt(res.headers.get("X-ETL-Row-Count") || "0", 10);
+          const cd = res.headers.get("Content-Disposition") || "";
+          const m = /filename="([^"]+)"/.exec(cd);
+          const fname = m ? m[1] : "TC-LAB-ETL.xlsx";
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          if (count === 0) {
+            toast("Excel descargado (0 registros en ese rango de fechas).", "info");
+          } else {
+            toast("Excel ETL descargado: " + count + " registros (" + fname + ").", "ok");
+          }
+        } catch (err) {
+          toast("No se pudo generar el reporte Excel ETL.", "err");
+        } finally {
+          btn.disabled = false;
+          if (labelSpan) labelSpan.textContent = prevTxt;
+        }
+      });
     })();
   </script>
 </body>

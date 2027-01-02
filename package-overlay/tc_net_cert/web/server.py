@@ -479,6 +479,56 @@ def _handler(
                 req_tech = str((params.get("tech") or ["ALL"])[0] or "ALL").strip().upper()
                 self._json(200, _build_stats_summary_payload(root, date_str=req_date, days_raw=req_days, tech=req_tech))
                 return
+            # tc-etl-excel-v17
+            if path == "/api/runs/export-excel":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                from tc_net_cert.storage.etl_excel import export_runs_xlsx
+
+                params = parse_qs(parsed.query or "")
+                req_from = str((params.get("from") or [""])[0] or "").strip()
+                req_to = str((params.get("to") or [""])[0] or "").strip()
+                req_tech = str((params.get("tech") or ["ALL"])[0] or "ALL").strip().upper()
+                req_q = str((params.get("q") or [""])[0] or "").strip()
+                config, _ports = self._station_view()
+                country_code = ""
+                client_code = ""
+                try:
+                    from tc_net_cert.config.station_context import get_station_context
+
+                    ctx = get_station_context()
+                    country_code = str(ctx.get("country_code") or "")
+                    client_code = str(ctx.get("client_code") or "")
+                except Exception:
+                    pass
+                rows = _catalog_cached(root, stored=None)
+                xlsx_bytes, filename, row_count = export_runs_xlsx(
+                    rows,
+                    root,
+                    read_report_fn=_read_json_cached,
+                    find_run_fn=find_run,
+                    report_path_fn=_report_json_path,
+                    station=str(config.station or ""),
+                    country_code=country_code,
+                    client_code=client_code,
+                    date_from=req_from,
+                    date_to=req_to,
+                    tech=req_tech,
+                    query=req_q,
+                )
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("X-ETL-Row-Count", str(row_count))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(xlsx_bytes)))
+                self.end_headers()
+                self.wfile.write(xlsx_bytes)
+                return
             if path == "/api/runs":
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
