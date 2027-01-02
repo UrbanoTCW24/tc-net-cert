@@ -345,6 +345,25 @@ def _handler(
                     },
                 )
                 return
+            if path == "/api/scrapers":
+                if not _local_request(self):
+                    self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})
+                    return
+                from tc_net_cert.config.station_context import get_station_context, list_scraper_catalog
+
+                try:
+                    p_rows = list_portal_rows(portals_path())
+                except Exception:
+                    p_rows = []
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "context": get_station_context(),
+                        "scrapers": list_scraper_catalog(p_rows),
+                    },
+                )
+                return
             if path == "/api/station/context":
                 if not _local_request(self):
                     self._json(403, {"ok": False, "error": "Solo se aceptan peticiones locales."})

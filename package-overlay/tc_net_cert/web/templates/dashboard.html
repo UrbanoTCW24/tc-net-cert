@@ -469,6 +469,25 @@
     body.tc-access-locked #swap-banks,
     body.tc-access-locked #run,
     body.tc-access-locked #wifi-scan { opacity: 0.45 !important; pointer-events: none !important; cursor: not-allowed !important; }
+
+    /* tc-uix-settings-v11 */
+    .ctx-pill { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; padding: 0.24rem 0.58rem; border-radius: 999px; border: 1px solid #cbd5e1; font-size: clamp(0.68rem, 0.72vw, 0.78rem); font-weight: 700; cursor: pointer; white-space: nowrap; background: #f8fafc; color: #0f172a; }
+    .ctx-pill-country { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
+    .ctx-pill-country:hover { background: #e0f2fe; }
+    .ctx-pill-client { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    .ctx-pill-client:hover { background: #d1fae5; }
+    .client-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; max-width: 44rem; margin: 0.65rem 0 0.5rem; }
+    @media (max-width: 720px) { .client-settings-grid { grid-template-columns: 1fr; } }
+    .scrapers-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; margin: 0.65rem 0 0.75rem; }
+    .scrapers-filter-pills { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+    #scrapers-search { width: min(280px, 100%); flex: 1 1 14rem; }
+    #btn-refresh-scrapers { width: auto; margin: 0; }
+    .scraper-tag { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.74em; font-weight: 700; }
+    .scraper-tag-gpon { background: #cffafe; color: #0e7490; }
+    .scraper-tag-docsis { background: #fef3c7; color: #b45309; }
+    .scraper-src-badge { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 6px; background: #e2e8f0; color: #334155; font-size: 0.76em; font-weight: 600; }
+    .scraper-src-plugin { background: #dbeafe; color: #1d4ed8; }
+    .scraper-src-hq { background: #d1fae5; color: #047857; }
   </style>
 </head>
 <body>
@@ -514,17 +533,9 @@
         </div>
       </div>
       <div class="badges">
-        <span class="station-ctx-controls" title="País y cliente activos (editables aquí y desde TC-LAB Fleet Central)">
-          <select id="select-station-country" class="station-ctx-select" aria-label="País de la estación">
-            <option value="GUA">GUA · Guatemala</option>
-            <option value="DOM">DOM · Rep. Dominicana</option>
-            <option value="CR">CR · Costa Rica</option>
-          </select>
-          <select id="select-station-client" class="station-ctx-select" aria-label="Cliente activo">
-            <option value="CLA">CLA · CLARO</option>
-            <option value="TIG">TIG · TIGO</option>
-            <option value="MOV">MOV · MOVISTAR</option>
-          </select>
+        <span class="station-ctx-controls" title="País y cliente activos (clic para configurar en Ajustes y referencia)">
+          <button type="button" id="pill-station-country" class="ctx-pill ctx-pill-country" title="País activo — clic para editar en Ajustes y referencia">GUA</button>
+          <button type="button" id="pill-station-client" class="ctx-pill ctx-pill-client" title="Cliente activo — clic para cambiar en Ajustes y referencia">CLA · CLARO</button>
         </span>
         <button type="button" id="btn-sync-profiles" class="sync-rules-btn" title="Actualizar reglas DUT desde Supabase">Sincronizar reglas</button>
         <span id="profiles-sync-pill" class="pill" title="Perfiles en caché local">{{ profiles_meta.count | default(0) }} reglas</span>
@@ -855,6 +866,8 @@
         <div class="settings-subnav-tabs">
           <button type="button" class="settings-pane-tab active" data-settings-pane="reference">Criterios de certificación</button>
           <button type="button" class="settings-pane-tab" data-settings-pane="portals">Perfiles de portal</button>
+          <button type="button" class="settings-pane-tab" data-settings-pane="client">País y cliente</button>
+          <button type="button" class="settings-pane-tab" data-settings-pane="scrapers">Scrapers (marca / modelo)</button>
         </div>
       </div>
       <div id="settings-pane-reference">
@@ -951,6 +964,73 @@
           </thead>
           <tbody></tbody>
         </table>
+      </div>
+      <div id="settings-pane-client" hidden>
+        <h2>País y cliente del laboratorio</h2>
+        <p class="note">Define el país y el cliente activo para esta estación. Se sincroniza con Supabase / TC-LAB Fleet Central (también puede cambiarse remotamente desde HQ).</p>
+        <div class="client-settings-grid">
+          <div>
+            <label for="settings-country-select">País de la estación</label>
+            <select id="settings-country-select">
+              <option value="GUA">GUA · Guatemala</option>
+              <option value="DOM">DOM · República Dominicana</option>
+              <option value="CR">CR · Costa Rica</option>
+            </select>
+          </div>
+          <div>
+            <label for="settings-client-select">Cliente activo (perfil de certificación)</label>
+            <select id="settings-client-select">
+              <option value="CLA">CLA · CLARO</option>
+              <option value="TIG">TIG · TIGO</option>
+              <option value="MOV">MOV · MOVISTAR</option>
+            </select>
+          </div>
+        </div>
+        <div class="portal-settings-actions">
+          <button id="btn-save-station-context" type="button">Guardar país y cliente</button>
+          <button id="btn-sync-station-context" class="secondary" type="button">Sincronizar catálogo desde Supabase</button>
+        </div>
+        <p id="settings-client-status" class="note"></p>
+        <h3 style="margin-top:0.9rem;">Catálogo sincronizado (países y clientes habilitados)</h3>
+        <table id="settings-country-clients-table">
+          <thead>
+            <tr>
+              <th>Código país</th>
+              <th>País</th>
+              <th>ISO-2</th>
+              <th>Clientes habilitados</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="settings-pane-scrapers" hidden>
+        <h2>Scrapers por marca y modelo</h2>
+        <p class="note">Lista de scrapers integrados, plugins modulares en <code>dut/scrapers/</code> y asignaciones por país/cliente desde Supabase / Fleet Central.</p>
+        <div class="scrapers-toolbar">
+          <div class="scrapers-filter-pills" id="scrapers-tech-filter">
+            <button type="button" class="settings-pane-tab active" data-scraper-tech="ALL">Todos</button>
+            <button type="button" class="settings-pane-tab" data-scraper-tech="GPON">GPON (ONT)</button>
+            <button type="button" class="settings-pane-tab" data-scraper-tech="DOCSIS">DOCSIS (EMTA)</button>
+          </div>
+          <input id="scrapers-search" type="text" placeholder="Buscar por marca, modelo o scraper…" autocomplete="off">
+          <button id="btn-refresh-scrapers" class="secondary" type="button">Actualizar lista</button>
+        </div>
+        <table id="scrapers-catalog-table">
+          <thead>
+            <tr>
+              <th>Scraper</th>
+              <th>Tecnología</th>
+              <th>Marca</th>
+              <th>Modelos soportados</th>
+              <th>País</th>
+              <th>Cliente</th>
+              <th>Origen</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="scrapers-empty" class="note" hidden>Ningún scraper coincide con el filtro.</p>
       </div>
       </div>
     </section>
@@ -5104,16 +5184,27 @@
     }
 
     function openSettingsPane(which) {
-      document.querySelectorAll(".settings-pane-tab").forEach((btn) => {
+      document.querySelectorAll(".settings-pane-tab[data-settings-pane]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.settingsPane === which);
       });
-      const refPane = document.getElementById("settings-pane-reference");
-      const portalsPane = document.getElementById("settings-pane-portals");
-      if (refPane) refPane.hidden = which !== "reference";
-      if (portalsPane) portalsPane.hidden = which !== "portals";
+      const panes = {
+        reference: document.getElementById("settings-pane-reference"),
+        portals: document.getElementById("settings-pane-portals"),
+        client: document.getElementById("settings-pane-client"),
+        scrapers: document.getElementById("settings-pane-scrapers"),
+      };
+      for (const [k, el] of Object.entries(panes)) {
+        if (el) el.hidden = which !== k;
+      }
+      if (which === "scrapers" && typeof window.__tcLoadScrapers === "function") {
+        window.__tcLoadScrapers();
+      }
+      if (which === "client" && typeof window.__tcLoadStationCtx === "function") {
+        window.__tcLoadStationCtx(false);
+      }
     }
 
-    document.querySelectorAll(".settings-pane-tab").forEach((btn) => {
+    document.querySelectorAll(".settings-pane-tab[data-settings-pane]").forEach((btn) => {
       btn.addEventListener("click", () => openSettingsPane(btn.dataset.settingsPane));
     });
 
@@ -5707,6 +5798,256 @@
       }
       pollAccess();
       setInterval(pollAccess, 15000);
+    })();
+
+    /* tc-settings-client-scrapers-v11 */
+    (function initSettingsClientAndScrapers() {
+      const pillCountry = document.getElementById("pill-station-country");
+      const pillClient = document.getElementById("pill-station-client");
+      const selCountry = document.getElementById("settings-country-select");
+      const selClient = document.getElementById("settings-client-select");
+      const btnSave = document.getElementById("btn-save-station-context");
+      const btnSync = document.getElementById("btn-sync-station-context");
+      const statusEl = document.getElementById("settings-client-status");
+      const catBody = document.querySelector("#settings-country-clients-table tbody");
+
+      let ctxState = null;
+
+      function jumpToClientSettings() {
+        const navSettings = document.querySelector('.nav-item[data-tab="settings"]');
+        if (navSettings) navSettings.click();
+        if (typeof openSettingsPane === "function") openSettingsPane("client");
+      }
+      if (pillCountry) pillCountry.addEventListener("click", jumpToClientSettings);
+      if (pillClient) pillClient.addEventListener("click", jumpToClientSettings);
+
+      function renderClientOptionsForCountry(countryCode, preferredClient) {
+        if (!selClient || !ctxState) return;
+        const clients = Array.isArray(ctxState.clients) && ctxState.clients.length ? ctxState.clients : [
+          { code: "CLA", name: "CLARO" },
+          { code: "TIG", name: "TIGO" },
+          { code: "MOV", name: "MOVISTAR" },
+        ];
+        const map = ctxState.country_clients || {};
+        const allowed = map[countryCode] || clients.map((x) => x.code);
+        selClient.replaceChildren();
+        for (const cl of clients) {
+          if (!allowed.includes(cl.code)) continue;
+          const opt = document.createElement("option");
+          opt.value = cl.code;
+          opt.textContent = cl.code + " · " + cl.name;
+          selClient.append(opt);
+        }
+        if (preferredClient && allowed.includes(preferredClient)) {
+          selClient.value = preferredClient;
+        }
+      }
+
+      function paintContextUi(ctx) {
+        if (!ctx || typeof ctx !== "object") return;
+        ctxState = ctx;
+        const countries = Array.isArray(ctx.countries) && ctx.countries.length ? ctx.countries : [
+          { country_code: "GUA", name: "Guatemala", iso2: "GT" },
+          { country_code: "DOM", name: "República Dominicana", iso2: "DO" },
+          { country_code: "CR", name: "Costa Rica", iso2: "CR" },
+        ];
+        if (pillCountry) {
+          pillCountry.textContent = ctx.country_code || "GUA";
+          pillCountry.title = "País activo: " + (ctx.country_name || ctx.country_code || "GUA") + " (clic para configurar)";
+        }
+        if (pillClient) {
+          pillClient.textContent = (ctx.client_code || "CLA") + " · " + (ctx.client_name || "CLARO");
+          pillClient.title = "Cliente activo (clic para cambiar en Ajustes y referencia)";
+        }
+        if (selCountry) {
+          selCountry.replaceChildren();
+          for (const c of countries) {
+            const opt = document.createElement("option");
+            opt.value = c.country_code;
+            opt.textContent = c.country_code + " · " + c.name;
+            selCountry.append(opt);
+          }
+          selCountry.value = ctx.country_code || countries[0].country_code;
+        }
+        renderClientOptionsForCountry(ctx.country_code || "GUA", ctx.client_code || "CLA");
+        if (statusEl) {
+          const srcLabel = ctx.source === "fleet" ? "TC-LAB Fleet Central" : (ctx.source === "panel" ? "Panel local" : "Por defecto");
+          const when = ctx.updated_at ? String(ctx.updated_at).replace("T", " ").slice(0, 19) : "—";
+          statusEl.textContent = "Activo: " + (ctx.country_code || "GUA") + " / " + (ctx.client_code || "CLA") + " (" + (ctx.client_name || "") + ") · Origen: " + srcLabel + " · Actualizado: " + when;
+        }
+        if (catBody) {
+          catBody.replaceChildren();
+          const map = ctx.country_clients || {};
+          for (const c of countries) {
+            const tr = document.createElement("tr");
+            const list = (map[c.country_code] || []).join(", ") || "—";
+            for (const val of [c.country_code, c.name, c.iso2 || "—", list]) {
+              const td = document.createElement("td");
+              td.textContent = val;
+              tr.append(td);
+            }
+            catBody.append(tr);
+          }
+        }
+      }
+
+      async function loadStationCtx(syncRemote) {
+        try {
+          const r = await fetch("/api/station/context" + (syncRemote ? "?sync=1" : ""), { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          if (data && data.ok) paintContextUi(data);
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+      window.__tcLoadStationCtx = loadStationCtx;
+
+      if (selCountry) {
+        selCountry.addEventListener("change", () => {
+          renderClientOptionsForCountry(selCountry.value, selClient ? selClient.value : "");
+        });
+      }
+
+      if (btnSave) {
+        btnSave.addEventListener("click", async () => {
+          btnSave.disabled = true;
+          if (statusEl) statusEl.textContent = "Guardando país y cliente…";
+          try {
+            const r = await fetch("/api/station/context", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                token,
+                country_code: selCountry ? selCountry.value : "GUA",
+                client_code: selClient ? selClient.value : "CLA",
+              }),
+            });
+            const data = await r.json();
+            if (data && data.ok) {
+              paintContextUi(data);
+              if (statusEl) {
+                statusEl.textContent += data.cloud_updated ? " · Sincronizado con Supabase/Fleet Central." : " · Guardado localmente.";
+              }
+              if (typeof refreshSystemStatus === "function") refreshSystemStatus();
+            } else if (statusEl) {
+              statusEl.textContent = (data && data.error) || "No se pudo guardar.";
+            }
+          } catch (_err) {
+            if (statusEl) statusEl.textContent = "Error al guardar configuración.";
+          } finally {
+            btnSave.disabled = false;
+          }
+        });
+      }
+
+      if (btnSync) {
+        btnSync.addEventListener("click", async () => {
+          btnSync.disabled = true;
+          if (statusEl) statusEl.textContent = "Sincronizando países y clientes desde Supabase…";
+          await loadStationCtx(true);
+          btnSync.disabled = false;
+        });
+      }
+
+      // Scrapers catalog tab
+      let allScrapers = [];
+      let activeScraperTech = "ALL";
+      const scrapersBody = document.querySelector("#scrapers-catalog-table tbody");
+      const scrapersSearch = document.getElementById("scrapers-search");
+      const scrapersEmpty = document.getElementById("scrapers-empty");
+
+      function paintScrapersTable() {
+        if (!scrapersBody) return;
+        const q = String((scrapersSearch && scrapersSearch.value) || "").trim().toLowerCase();
+        const filtered = allScrapers.filter((row) => {
+          if (activeScraperTech !== "ALL" && String(row.technology || "").toUpperCase() !== activeScraperTech) return false;
+          if (!q) return true;
+          const hay = [
+            row.scraper,
+            row.technology,
+            row.brand,
+            (row.models || []).join(" "),
+            (row.countries || []).join(" "),
+            (row.clients || []).join(" "),
+            row.source,
+          ].join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+        scrapersBody.replaceChildren();
+        for (const row of filtered) {
+          const tr = document.createElement("tr");
+          const tdName = document.createElement("td");
+          const code = document.createElement("code");
+          code.textContent = row.scraper || "—";
+          tdName.append(code);
+
+          const tdTech = document.createElement("td");
+          const techBadge = document.createElement("span");
+          const isGpon = String(row.technology || "").toUpperCase() === "GPON";
+          techBadge.className = "scraper-tag " + (isGpon ? "scraper-tag-gpon" : "scraper-tag-docsis");
+          techBadge.textContent = row.technology || "—";
+          tdTech.append(techBadge);
+
+          const tdBrand = document.createElement("td");
+          tdBrand.textContent = row.brand || "—";
+
+          const tdModels = document.createElement("td");
+          tdModels.textContent = Array.isArray(row.models) && row.models.length ? row.models.join(", ") : "—";
+
+          const tdCountries = document.createElement("td");
+          const cs = Array.isArray(row.countries) ? row.countries : ["*"];
+          tdCountries.textContent = cs.includes("*") ? "Todos (*)" : cs.join(", ");
+
+          const tdClients = document.createElement("td");
+          const cls = Array.isArray(row.clients) ? row.clients : ["*"];
+          tdClients.textContent = cls.includes("*") ? "Todos (*)" : cls.join(", ");
+
+          const tdSrc = document.createElement("td");
+          const srcSpan = document.createElement("span");
+          const srcTxt = String(row.source || "Integrado");
+          srcSpan.className = "scraper-src-badge" + (srcTxt.includes("Plugin") ? " scraper-src-plugin" : (srcTxt.includes("HQ") ? " scraper-src-hq" : ""));
+          srcSpan.textContent = srcTxt;
+          tdSrc.append(srcSpan);
+
+          tr.append(tdName, tdTech, tdBrand, tdModels, tdCountries, tdClients, tdSrc);
+          scrapersBody.append(tr);
+        }
+        if (scrapersEmpty) scrapersEmpty.hidden = filtered.length !== 0;
+      }
+
+      async function loadScrapers() {
+        try {
+          const r = await fetch("/api/scrapers?t=" + Date.now(), { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          if (data && data.ok && Array.isArray(data.scrapers)) {
+            allScrapers = data.scrapers;
+            paintScrapersTable();
+          }
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+      window.__tcLoadScrapers = loadScrapers;
+
+      document.querySelectorAll("#scrapers-tech-filter [data-scraper-tech]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeScraperTech = btn.dataset.scraperTech || "ALL";
+          document.querySelectorAll("#scrapers-tech-filter [data-scraper-tech]").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+          paintScrapersTable();
+        });
+      });
+      if (scrapersSearch) scrapersSearch.addEventListener("input", paintScrapersTable);
+      document.getElementById("btn-refresh-scrapers")?.addEventListener("click", () => loadScrapers());
+      document.getElementById("btn-sync-profiles")?.addEventListener("click", () => {
+        setTimeout(() => { loadStationCtx(true); loadScrapers(); }, 1200);
+      });
+
+      loadStationCtx(false);
+      setTimeout(() => loadStationCtx(true), 2500);
     })();
   </script>
 </body>

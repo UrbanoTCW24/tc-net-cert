@@ -366,3 +366,119 @@ def set_station_context(
         pass
 
     return {**get_station_context(), "cloud_updated": cloud_updated}
+
+
+def list_scraper_catalog(portals_rows: list[dict] | None = None) -> list[dict]:
+    """Return unified scraper catalog (built-in + modular plugins + Supabase assignments)."""
+    rows = portals_rows or []
+    by_bucket: dict[str, list[str]] = {"huawei-ont": [], "broadcom-emta": [], "hitron-emta": []}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        model = str(r.get("model") or "").strip()
+        if not model:
+            continue
+        up = model.upper().replace(" ", "")
+        if up.startswith("HG") or up.startswith("HN"):
+            if model not in by_bucket["huawei-ont"]:
+                by_bucket["huawei-ont"].append(model)
+        elif "CGNV" in up or "HITRON" in up:
+            if model not in by_bucket["hitron-emta"]:
+                by_bucket["hitron-emta"].append(model)
+        elif up.startswith("CG") or up == "KAON":
+            if model not in by_bucket["broadcom-emta"]:
+                by_bucket["broadcom-emta"].append(model)
+
+    for m in ("HG8145X6-10", "HG8245W5-6T"):
+        if m not in by_bucket["huawei-ont"]:
+            by_bucket["huawei-ont"].append(m)
+    for m in ("CG-2200", "CG-3000"):
+        if m not in by_bucket["broadcom-emta"]:
+            by_bucket["broadcom-emta"].append(m)
+    for m in ("CGNV5",):
+        if m not in by_bucket["hitron-emta"]:
+            by_bucket["hitron-emta"].append(m)
+
+    catalog: list[dict] = [
+        {
+            "scraper": "huawei-ont",
+            "technology": "GPON",
+            "family": "ont",
+            "brand": "HUAWEI",
+            "models": sorted(by_bucket["huawei-ont"]),
+            "countries": ["*"],
+            "clients": ["*"],
+            "source": "Integrado",
+            "priority": 100,
+        },
+        {
+            "scraper": "broadcom-emta",
+            "technology": "DOCSIS",
+            "family": "emta",
+            "brand": "KAON / BROADCOM",
+            "models": sorted(by_bucket["broadcom-emta"]),
+            "countries": ["*"],
+            "clients": ["*"],
+            "source": "Integrado",
+            "priority": 100,
+        },
+        {
+            "scraper": "hitron-emta",
+            "technology": "DOCSIS",
+            "family": "emta",
+            "brand": "HITRON",
+            "models": sorted(by_bucket["hitron-emta"]),
+            "countries": ["*"],
+            "clients": ["*"],
+            "source": "Integrado",
+            "priority": 100,
+        },
+    ]
+
+    try:
+        from tc_net_cert.dut.registry import list_scrapers
+
+        for plugin in list_scrapers():
+            tech = "GPON" if plugin.family == "ont" else "DOCSIS"
+            catalog.append(
+                {
+                    "scraper": plugin.name,
+                    "technology": tech,
+                    "family": plugin.family,
+                    "brand": plugin.portal_kind.upper(),
+                    "models": [plugin.portal_kind],
+                    "countries": list(plugin.countries or ("*",)),
+                    "clients": list(plugin.clients or ("*",)),
+                    "source": "Plugin modular",
+                    "priority": plugin.priority,
+                }
+            )
+    except Exception:
+        pass
+
+    ctx = get_station_context()
+    for item in ctx.get("scraper_map") or []:
+        if not isinstance(item, dict):
+            continue
+        model_id = str(item.get("model_id") or "").strip()
+        sname = str(item.get("scraper_name") or "").strip()
+        if not sname:
+            continue
+        up = model_id.upper()
+        tech = "GPON" if up.startswith("HG") or up.startswith("HN") else "DOCSIS"
+        brand = "HUAWEI" if tech == "GPON" else ("HITRON" if "CGNV" in up else "KAON / EMTA")
+        catalog.append(
+            {
+                "scraper": sname,
+                "technology": tech,
+                "family": "ont" if tech == "GPON" else "emta",
+                "brand": brand,
+                "models": [model_id or "*"],
+                "countries": [str(item.get("country_code") or "*")],
+                "clients": [str(item.get("client_code") or "*")],
+                "source": "Asignado HQ (Supabase)",
+                "priority": 10,
+            }
+        )
+
+    return catalog
